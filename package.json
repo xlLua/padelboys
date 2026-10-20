@@ -20,5 +20,6 @@
     "vite-plugin-pwa": "^0.21.1",
     "vitest": "^4.1.10",
     "workbox-precaching": "^7.4.1"
-  }
+  },
+  "license": "MIT"
 }
