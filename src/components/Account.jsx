@@ -7,7 +7,7 @@ import { ACCENT_PALETTE } from '../lib/avatars.js'
 
 const SAVE_DEBOUNCE_MS = 500
 
-export default function Account({ me, onRename, onAvatarChange, onAccentChange, onSwitchPlayer }) {
+export default function Account({ me, email, onRename, onAvatarChange, onAccentChange, onSignOut }) {
   const [name, setName] = useState(me?.name ?? '')
   const [message, setMessage] = useState('')
   const [pushOn, setPushOn] = useState(false)
@@ -38,7 +38,7 @@ export default function Account({ me, onRename, onAvatarChange, onAccentChange, 
         await unsubscribeFromPush()
         setPushOn(false)
       } else {
-        await subscribeToPush(me.id)
+        await subscribeToPush()
         setPushOn(true)
       }
     } catch (err) {
@@ -110,9 +110,10 @@ export default function Account({ me, onRename, onAvatarChange, onAccentChange, 
         </div>
       </section>
       <section>
-        <h2 className="p2">PLAYER</h2>
+        <h2 className="p2">SIGNED IN</h2>
         <div className="box">
-          <button className="shuf ghost" onClick={onSwitchPlayer}>⇄ SWITCH PLAYER</button>
+          {email && <div className="note" style={{ marginBottom: 10 }}>{email}</div>}
+          <button className="shuf ghost" onClick={onSignOut}>⏻ SIGN OUT</button>
         </div>
       </section>
     </>

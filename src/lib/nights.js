@@ -91,9 +91,9 @@ export function canDeleteSet(nightId, nights) {
   return mostRecentScoredNight(nights)?.id === nightId
 }
 
-// Sort order 0 was assigned to NICK at seed time and never changes, unlike
-// the player's name (which can be renamed, e.g. to NICKOS) — so admin
-// controls key off this instead of the name.
+// The first account ever created is the admin (see create_player in the
+// accounts migration). The flag is enforced in Postgres too; this only decides
+// which controls to show.
 export function isAdmin(player) {
-  return player?.sort_order === 0
+  return player?.is_admin === true
 }

@@ -22,4 +22,20 @@ On-phone check without deploying: `npm run dev -- --host` and open `http://<mac-
 
 ## Status
 
-App shell (splash, header/ticker, 5-tab nav, empty views, PWA manifest + icons) is in place. Player identity (#3) is done: Supabase-backed roster with RLS, onboarding (add-to-home-screen hint + WHO ARE YOU picker), device identity, username edit, switch player. Feature tickets (#4–#9) build the remaining screens on top of it.
+App shell (splash, header/ticker, 5-tab nav, empty views, PWA manifest + icons) is in place. Players sign in with Google; the first login picks a username and creates the player, and the first account is the admin (see [Accounts](#accounts-google-sign-in)). Feature tickets (#4–#9) build the remaining screens on top of it.
+
+## Accounts (Google sign-in)
+
+Every player is a Supabase Auth user. The roster is whoever has signed up, and the **first account created becomes the admin**. The database rejects anything not signed in, so Google has to be set up before anyone can use the app:
+
+1. **Google Cloud** (console.cloud.google.com): APIs & Services → OAuth consent screen (External, add your app name and email) → Credentials → Create credentials → OAuth client ID → *Web application*.
+   - Authorized redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`
+   - Copy the client ID and client secret.
+2. **Supabase** → Authentication → Sign In / Providers → Google: enable it and paste the client ID and secret.
+3. **Supabase** → Authentication → URL Configuration:
+   - Site URL: your production URL, e.g. `https://<your-app>.vercel.app`
+   - Redirect URLs: add the production URL, `http://localhost:5173` for local dev, and your Vercel preview pattern (e.g. `https://*-<your-vercel-team>.vercel.app/**`) if you test on previews.
+4. Apply the migrations (`npx supabase db push`). The accounts migration removes the placeholder players that the first migration seeds.
+5. Sign in first yourself, so that you become the admin.
+
+On iPhone, sign in from the installed home-screen app itself, and check the whole flow on a real phone after deploying. iOS sometimes handles OAuth redirects in home-screen apps differently from Safari.

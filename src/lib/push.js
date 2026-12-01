@@ -19,7 +19,7 @@ export async function getPushSubscription() {
   return registration.pushManager.getSubscription()
 }
 
-export async function subscribeToPush(playerId) {
+export async function subscribeToPush() {
   const registration = await navigator.serviceWorker.ready
   const permission = await Notification.requestPermission()
   if (permission !== 'granted') {
@@ -31,28 +31,17 @@ export async function subscribeToPush(playerId) {
     applicationServerKey: urlBase64ToUint8Array(import.meta.env.VITE_VAPID_PUBLIC_KEY),
   })
 
+  // The database ties this device to whoever is signed in, taking it over if
+  // another account used it before (see save_push_subscription).
   const { endpoint, keys } = subscription.toJSON()
-  const { error } = await supabase
-    .from('push_subscriptions')
-    .insert({ player_id: playerId, endpoint, p256dh: keys.p256dh, auth: keys.auth })
-
+  const { error } = await supabase.rpc('save_push_subscription', {
+    p_endpoint: endpoint,
+    p_p256dh: keys.p256dh,
+    p_auth: keys.auth,
+  })
   if (error) {
-    // 23505 = unique_violation: this endpoint is already subscribed (e.g. the
-    // device switched player) — only player_id may legitimately change here,
-    // per the column-scoped update grant in the push_subscriptions migration.
-    if (error.code === '23505') {
-      const { error: updateError } = await supabase
-        .from('push_subscriptions')
-        .update({ player_id: playerId })
-        .eq('endpoint', endpoint)
-      if (updateError) {
-        await subscription.unsubscribe()
-        throw updateError
-      }
-    } else {
-      await subscription.unsubscribe()
-      throw error
-    }
+    await subscription.unsubscribe()
+    throw error
   }
 
   return subscription
@@ -62,10 +51,7 @@ export async function unsubscribeFromPush() {
   const subscription = await getPushSubscription()
   if (!subscription) return
 
-  const { error } = await supabase
-    .from('push_subscriptions')
-    .delete()
-    .eq('endpoint', subscription.endpoint)
+  const { error } = await supabase.rpc('delete_push_subscription', { p_endpoint: subscription.endpoint })
   if (error) throw error
 
   await subscription.unsubscribe()

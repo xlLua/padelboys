@@ -100,10 +100,6 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .obrow{display:flex;gap:10px;width:100%;max-width:340px}
 .obrow .shuf{flex:1}
 .obnote{font-size:15px;color:var(--lav);text-align:center}
-.whogrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-.whogrid button{background:var(--ink);border:var(--px) solid var(--court);padding:12px 4px;cursor:pointer;color:var(--cream)}
-.whogrid button:active{border-color:var(--orange)}
-.whogrid .nm{font-size:8px;margin-top:8px}
 
 /* ---------- account ---------- */
 .me{display:flex;justify-content:center;margin-bottom:14px}

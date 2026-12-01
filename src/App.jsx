@@ -13,7 +13,8 @@ import Ranking from './components/Ranking.jsx'
 import Stats from './components/Stats.jsx'
 import UpdateToast from './components/UpdateToast.jsx'
 import { supabase } from './lib/supabaseClient.js'
-import { getStoredPlayerId, setStoredPlayerId, hasSeenOnboarding, markOnboardingSeen } from './lib/identity.js'
+import { hasSeenOnboarding, markOnboardingSeen } from './lib/identity.js'
+import { unsubscribeFromPush } from './lib/push.js'
 import { isAdmin, isPendingNight, isUpcomingNight, soonestNight } from './lib/nights.js'
 import { checkForUpdate, watchForUpdates } from './lib/swUpdate.js'
 import { computeRatings, generateSchedule } from './lib/schedule.js'
@@ -76,9 +77,11 @@ export default function App() {
   const [view, setView] = useState('home')
   const [players, setPlayers] = useState([])
   const [nights, setNights] = useState([])
-  const [playerId, setPlayerId] = useState(() => getStoredPlayerId())
+  // undefined while Supabase restores the session (or finishes the Google
+  // redirect), then the session or null.
+  const [session, setSession] = useState(undefined)
+  const userId = session?.user?.id ?? null
   const [pwaHintSeen, setPwaHintSeen] = useState(() => hasSeenOnboarding())
-  const [showWhoPicker, setShowWhoPicker] = useState(false)
   const [shuffleToken, setShuffleToken] = useState(null)
   const [updateAvailable, setUpdateAvailable] = useState(false)
   // The roster and the nights load in parallel. Rankings and stats are derived
@@ -113,10 +116,30 @@ export default function App() {
   }
 
   useEffect(() => {
+    supabase.auth.getSession().then(({ data }) => setSession(data.session))
+    const { data } = supabase.auth.onAuthStateChange((_event, next) => setSession(next))
+    return () => data.subscription.unsubscribe()
+  }, [])
+
+  // Every table is closed to signed-out clients, so nothing loads or
+  // subscribes until there is a session, and signing out clears it all.
+  useEffect(() => {
+    if (!userId) {
+      setPlayers([])
+      setRosterLoaded(false)
+      return
+    }
     loadRoster()
 
     const channel = supabase
       .channel('players-changes')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'players' }, (payload) => {
+        setPlayers((prev) =>
+          prev.some((p) => p.id === payload.new.id)
+            ? prev
+            : [...prev, payload.new].sort((a, b) => a.sort_order - b.sort_order),
+        )
+      })
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'players' }, (payload) => {
         setPlayers((prev) => prev.map((p) => (p.id === payload.new.id ? payload.new : p)))
       })
@@ -125,9 +148,14 @@ export default function App() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [])
+  }, [userId])
 
   useEffect(() => {
+    if (!userId) {
+      setNights([])
+      setNightsLoaded(false)
+      return
+    }
     loadNights()
 
     const channel = supabase
@@ -173,7 +201,7 @@ export default function App() {
     return () => {
       supabase.removeChannel(channel)
     }
-  }, [])
+  }, [userId])
 
   useEffect(() => {
     watchForUpdates(() => setUpdateAvailable(true))
@@ -185,15 +213,18 @@ export default function App() {
   useEffect(() => {
     function handleVisible() {
       if (document.visibilityState !== 'visible') return
-      loadRoster()
-      loadNights()
+      if (userId) {
+        loadRoster()
+        loadNights()
+      }
       checkForUpdate()
     }
     document.addEventListener('visibilitychange', handleVisible)
     return () => document.removeEventListener('visibilitychange', handleVisible)
-  }, [])
+  }, [userId])
 
-  const me = players.find((p) => p.id === playerId) ?? null
+  const me = userId ? (players.find((p) => p.user_id === userId) ?? null) : null
+  const playerId = me?.id ?? null
   const admin = isAdmin(me)
   const upcomingNights = nights.filter((n) => isUpcomingNight(n))
   const pendingNights = nights.filter((n) => isPendingNight(n))
@@ -367,10 +398,46 @@ export default function App() {
     setPwaHintSeen(true)
   }
 
-  function handlePick(id) {
-    setStoredPlayerId(id)
-    setPlayerId(id)
-    setShowWhoPicker(false)
+  async function handleSignIn() {
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: { redirectTo: window.location.origin },
+    })
+    if (error) {
+      console.error('failed to start Google sign-in', error)
+      return false
+    }
+    return true
+  }
+
+  // First login only: the account has no player yet. Returns 'ok', 'taken'
+  // (username in use) or 'error'.
+  async function handleCreatePlayer(name) {
+    const { data, error } = await supabase.rpc('create_player', { p_name: name })
+    if (error) {
+      if (error.code === '23505') return 'taken'
+      console.error('failed to create player', error)
+      return 'error'
+    }
+    setPlayers((prev) =>
+      prev.some((p) => p.id === data.id) ? prev : [...prev, data].sort((a, b) => a.sort_order - b.sort_order),
+    )
+    // Nights are only readable once you have a player, so the earlier load
+    // came back empty.
+    loadNights()
+    return 'ok'
+  }
+
+  async function handleSignOut() {
+    // This device shouldn't keep getting the signed-out player's pushes.
+    try {
+      await unsubscribeFromPush()
+    } catch (err) {
+      console.error('failed to remove push subscription on sign-out', err)
+    }
+    const { error } = await supabase.auth.signOut()
+    if (error) console.error('failed to sign out', error)
+    setView('home')
   }
 
   async function handleRename(name) {
@@ -401,9 +468,11 @@ export default function App() {
     ? null
     : !pwaHintSeen
       ? 'pwa'
-      : !playerId || showWhoPicker
-        ? 'who'
-        : null
+      : session === null
+        ? 'signin'
+        : session && rosterLoaded && !me
+          ? 'create'
+          : null
 
   const VIEWS = {
     home: (
@@ -459,10 +528,11 @@ export default function App() {
     account: (
       <Account
         me={me}
+        email={session?.user?.email}
         onRename={handleRename}
         onAvatarChange={handleAvatarChange}
         onAccentChange={handleAccentChange}
-        onSwitchPlayer={() => setShowWhoPicker(true)}
+        onSignOut={handleSignOut}
       />
     ),
   }
@@ -478,9 +548,10 @@ export default function App() {
         {onboardingStage && (
           <Onboarding
             stage={onboardingStage}
-            players={players}
             onPwaContinue={handlePwaContinue}
-            onPick={handlePick}
+            onSignIn={handleSignIn}
+            onCreatePlayer={handleCreatePlayer}
+            onSignOut={handleSignOut}
           />
         )}
         {loaded &&
