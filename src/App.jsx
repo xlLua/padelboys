@@ -512,6 +512,7 @@ export default function App() {
         nights={pendingNights}
         allNights={nights}
         players={players}
+        me={me}
         isAdmin={admin}
         onLogSet={handleLogSet}
         onDeleteSet={handleDeleteSet}

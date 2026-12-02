@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import Avatar from './Avatar.jsx'
+import PlayerChip from './PlayerChip.jsx'
 import {
   NIGHT_CAP,
   formatNightWhen,
@@ -123,9 +124,7 @@ export default function NextGame({ night, players, ratings, onShuffle, shuffleTo
         </div>
         <div className="presence">
           {joined.map((p) => (
-            <span className="pa" key={p.id}>
-              <Avatar player={p} className="sm" />
-            </span>
+            <PlayerChip key={p.id} player={p} framed />
           ))}
         </div>
         {!ready ? (

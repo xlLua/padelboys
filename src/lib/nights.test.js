@@ -3,6 +3,7 @@ import {
   MIN_NIGHT_PLAYERS,
   NIGHT_CAP,
   canDeleteSet,
+  canManageNight,
   combineDateAndTime,
   formatNightWhen,
   isFull,
@@ -135,5 +136,42 @@ describe('mostRecentScoredNight / canDeleteSet', () => {
   it('only the most recently scored night is deletable', () => {
     expect(canDeleteSet('new', nights)).toBe(true)
     expect(canDeleteSet('old', nights)).toBe(false)
+  })
+})
+
+describe('NIGHT_CAP', () => {
+  it('is one court: four players', () => {
+    expect(NIGHT_CAP).toBe(4)
+    expect(isFull(4)).toBe(true)
+  })
+})
+
+describe('canManageNight', () => {
+  const planner = { id: 'p1', is_admin: false }
+  const other = { id: 'p2', is_admin: false }
+  const admin = { id: 'a1', is_admin: true }
+  const upcoming = { created_by: 'p1', status: 'upcoming' }
+  const finished = { created_by: 'p1', status: 'finished' }
+
+  it('lets the planner manage their own unfinished night', () => {
+    expect(canManageNight(upcoming, planner)).toBe(true)
+  })
+
+  it('does not let the planner touch it once it is finished', () => {
+    expect(canManageNight(finished, planner)).toBe(false)
+  })
+
+  it('does not let other players manage it', () => {
+    expect(canManageNight(upcoming, other)).toBe(false)
+    expect(canManageNight({ created_by: null, status: 'upcoming' }, other)).toBe(false)
+  })
+
+  it('always lets the admin manage it', () => {
+    expect(canManageNight(upcoming, admin)).toBe(true)
+    expect(canManageNight(finished, admin)).toBe(true)
+  })
+
+  it('is false when nobody is signed in', () => {
+    expect(canManageNight(upcoming, null)).toBe(false)
   })
 })

@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import Avatar from './Avatar.jsx'
+import PlayerChip from './PlayerChip.jsx'
 import AdminHistory from './AdminHistory.jsx'
 import {
   NIGHT_CAP,
+  canManageNight,
   combineDateAndTime,
   formatNightWhen,
   isFull,
@@ -121,10 +122,11 @@ function EditTime({ night, onEditTime, onClose }) {
   )
 }
 
-function GameCard({ night, players, me, isAdmin, onJoin, onLeave, onDeleteNight, onEditTime }) {
+function GameCard({ night, players, me, onJoin, onLeave, onDeleteNight, onEditTime }) {
   const joined = joinedPlayers(night, players)
   const full = isFull(joined.length)
   const mine = night.playerIds.has(me.id)
+  const canManage = canManageNight(night, me)
   const [editing, setEditing] = useState(false)
 
   return (
@@ -135,7 +137,7 @@ function GameCard({ night, players, me, isAdmin, onJoin, onLeave, onDeleteNight,
       </div>
       <div className="avs">
         {joined.map((p) => (
-          <Avatar key={p.id} player={p} className="sm" />
+          <PlayerChip key={p.id} player={p} />
         ))}
       </div>
       <div className="btnrow">
@@ -154,12 +156,12 @@ function GameCard({ night, players, me, isAdmin, onJoin, onLeave, onDeleteNight,
           +CAL
         </button>
       </div>
-      {isAdmin && editing && (
+      {canManage && editing && (
         <EditTime night={night} onEditTime={onEditTime} onClose={() => setEditing(false)} />
       )}
-      {isAdmin && !editing && (
+      {canManage && !editing && (
         <div className="loggedset">
-          <span>ADMIN</span>
+          <span>{night.created_by === me.id ? 'YOUR GAME' : 'ADMIN'}</span>
           <button type="button" className="xdel" onClick={() => setEditing(true)}>
             EDIT TIME
           </button>
@@ -212,7 +214,6 @@ export default function Matches({ nights, history, players, me, isAdmin, onJoin,
               night={night}
               players={players}
               me={me}
-              isAdmin={isAdmin}
               onJoin={onJoin}
               onLeave={onLeave}
               onDeleteNight={onDeleteNight}

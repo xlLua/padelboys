@@ -1,7 +1,8 @@
-// A night plays with 4, 5 or 6: four is the minimum that fills a court, six is
-// the whole roster. Five and six sit players out on a rotation (see schedule.js).
+// A night is one court: exactly four players, and the database caps joins at
+// four too (see night_cap_four_planner_controls.sql). schedule.js can still
+// rotate five or six through a bench, but no night reaches that any more.
 export const MIN_NIGHT_PLAYERS = 4
-export const NIGHT_CAP = 6
+export const NIGHT_CAP = 4
 export const PLANNING_WINDOW_DAYS = 21
 
 const WEEKDAY = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
@@ -96,4 +97,13 @@ export function canDeleteSet(nightId, nights) {
 // which controls to show.
 export function isAdmin(player) {
   return player?.is_admin === true
+}
+
+// Deleting a night or changing its time: the admin always, and whoever
+// planned it while it isn't finished. Mirrors current_player_can_manage_night()
+// in Postgres, which is what actually enforces it.
+export function canManageNight(night, player) {
+  if (!player) return false
+  if (isAdmin(player)) return true
+  return night.created_by != null && night.created_by === player.id && night.status !== 'finished'
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Avatar from './Avatar.jsx'
-import { canDeleteSet, formatNightWhen, joinedPlayers, playerName } from '../lib/nights.js'
+import PlayerChip from './PlayerChip.jsx'
+import { canDeleteSet, canManageNight, formatNightWhen, joinedPlayers, playerName } from '../lib/nights.js'
 import { isValidScore } from '../lib/schedule.js'
 
 function prefillTeams(night) {
@@ -152,7 +153,7 @@ function Wizard({ night, players, allNights, isAdmin, onLogSet, onDeleteSet, onF
   )
 }
 
-export default function Log({ nights, allNights, players, isAdmin, onLogSet, onDeleteSet, onFinishNight, onDeleteNight }) {
+export default function Log({ nights, allNights, players, me, isAdmin, onLogSet, onDeleteSet, onFinishNight, onDeleteNight }) {
   const [openNightId, setOpenNightId] = useState(null)
   const openNight = nights.find((n) => n.id === openNightId) ?? null
 
@@ -190,15 +191,15 @@ export default function Log({ nights, allNights, players, isAdmin, onLogSet, onD
               </div>
               <div className="avs">
                 {joined.map((p) => (
-                  <Avatar key={p.id} player={p} className="sm" />
+                  <PlayerChip key={p.id} player={p} />
                 ))}
               </div>
               <button className="joinbtn" onClick={() => setOpenNightId(night.id)}>
                 LOG SCORES
               </button>
-              {isAdmin && (
+              {canManageNight(night, me) && (
                 <div className="loggedset">
-                  <span>ADMIN</span>
+                  <span>{night.created_by === me?.id ? 'YOUR GAME' : 'ADMIN'}</span>
                   <button type="button" className="xdel" onClick={() => onDeleteNight(night.id)}>
                     DELETE GAME
                   </button>
