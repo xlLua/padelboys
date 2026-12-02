@@ -26,9 +26,10 @@ export function isValidAccent(hex) {
 
 const DARK = '#140a20'
 
-// The premade characters, drawn on the 10x8 avatar grid (the accent band adds
-// rows 8-9 underneath). Each row is one line of pixels; the key under each
-// drawing maps its letters to palette colours, '.' is transparent.
+// The premade characters, drawn on the 10x10 avatar grid. Each row is one line
+// of pixels; the key under each drawing maps its letters to palette colours,
+// '.' is transparent. The bottom two rows are shoulders in the player's own
+// accent colour (A), added in speciesString().
 const FIXED_ART = {
   bear: {
     rows: [
@@ -109,12 +110,21 @@ const HUMAN_ROWS = [
   '..SSSSSS..',
 ]
 
+const SHOULDER_ROWS = ['.AAAAAAAA.', 'AAAAAAAAAA']
+
 function speciesString(species, player) {
+  const shirt = { A: player?.accent ?? ACCENT_PALETTE[0] }
   if (species === 'human' || !FIXED_ART[species]) {
-    return artFromRows(HUMAN_ROWS, { H: player?.hair ?? '#3a2a1d', S: player?.skin ?? '#e0a878', M: '#a05a3c', K: DARK })
+    return artFromRows([...HUMAN_ROWS, ...SHOULDER_ROWS], {
+      H: player?.hair ?? '#3a2a1d',
+      S: player?.skin ?? '#e0a878',
+      M: '#a05a3c',
+      K: DARK,
+      ...shirt,
+    })
   }
   const { rows, key } = FIXED_ART[species]
-  return artFromRows(rows, key)
+  return artFromRows([...rows, ...SHOULDER_ROWS], { ...key, ...shirt })
 }
 
 export function speciesArt(species, player) {

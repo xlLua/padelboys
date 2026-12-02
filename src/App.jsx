@@ -520,13 +520,6 @@ export default function App() {
     return true
   }
 
-  async function handleAccentChange(accent) {
-    const { error } = await supabase.from('players').update({ accent }).eq('id', me.id)
-    if (error) return false
-    setPlayers((prev) => prev.map((p) => (p.id === me.id ? { ...p, accent } : p)))
-    return true
-  }
-
   const onboardingStage = !started
     ? null
     : !pwaHintSeen
@@ -597,7 +590,6 @@ export default function App() {
         email={session?.user?.email}
         onRename={handleRename}
         onAvatarChange={handleAvatarChange}
-        onAccentChange={handleAccentChange}
         onSignOut={handleSignOut}
       />
     ),

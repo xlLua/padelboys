@@ -3,11 +3,10 @@ import Avatar from './Avatar.jsx'
 import { sanitizeUsername } from '../lib/identity.js'
 import { getPushSubscription, isPushSupported, subscribeToPush, unsubscribeFromPush } from '../lib/push.js'
 import AvatarEditor from './AvatarEditor.jsx'
-import { ACCENT_PALETTE } from '../lib/avatars.js'
 
 const SAVE_DEBOUNCE_MS = 500
 
-export default function Account({ me, email, onRename, onAvatarChange, onAccentChange, onSignOut }) {
+export default function Account({ me, email, onRename, onAvatarChange, onSignOut }) {
   const [name, setName] = useState(me?.name ?? '')
   const [message, setMessage] = useState('')
   const [pushOn, setPushOn] = useState(false)
@@ -79,19 +78,6 @@ export default function Account({ me, email, onRename, onAvatarChange, onAccentC
           <div className="note">{message}</div>
           <div className="hint" style={{ marginTop: 16 }}>YOUR AVATAR:</div>
           <AvatarEditor me={me} onAvatarChange={onAvatarChange} />
-
-          <div className="hint" style={{ marginTop: 16 }}>ACCENT:</div>
-          <div className="accentrow">
-            {ACCENT_PALETTE.map((c) => (
-              <button
-                key={c}
-                className={c === me.accent ? 'sw on' : 'sw'}
-                style={{ background: c }}
-                aria-label={c}
-                onClick={() => onAccentChange(c)}
-              />
-            ))}
-          </div>
         </div>
       </section>
       <section>

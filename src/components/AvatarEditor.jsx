@@ -116,7 +116,6 @@ export default function AvatarEditor({ me, onAvatarChange }) {
           )),
         )}
       </div>
-      <div className="pedband" style={{ background: me.accent }}>ACCENT BAND</div>
 
       <div className="hint" style={{ marginTop: 14 }}>COLOUR:</div>
       <div className="pedpal">
@@ -155,7 +154,7 @@ export default function AvatarEditor({ me, onAvatarChange }) {
 
 function startingCells(me) {
   if (!me) return decodeCells(TRANSPARENT.repeat(GRID_W * GRID_H))
-  const avatar = upgradeLegacyAvatar(me.avatar)
+  const avatar = upgradeLegacyAvatar(me.avatar, me.accent)
   if (isValidAvatar(avatar)) return decodeCells(avatar)
   return decodeCells(avatarFromSpecies(me.species, me))
 }

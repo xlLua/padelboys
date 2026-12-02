@@ -32,11 +32,11 @@ describe('speciesArt', () => {
     expect(fills.has('#e0a878')).toBe(true)
   })
 
-  it('draws every species on the full 10x8 grid', () => {
+  it('draws every species within the 10x10 grid', () => {
     for (const s of SPECIES) {
       for (const r of speciesArt(s.key, { hair: '#3a2a1d', skin: '#e0a878' })) {
         expect(r.x + r.w, s.key).toBeLessThanOrEqual(10)
-        expect(r.y + r.h, s.key).toBeLessThanOrEqual(8)
+        expect(r.y + r.h, s.key).toBeLessThanOrEqual(10)
       }
     }
   })
@@ -53,5 +53,12 @@ describe('speciesArt', () => {
     const player = { hair: '#000', skin: '#fff' }
     const all = SPECIES.map((s) => JSON.stringify(speciesArt(s.key, player)))
     expect(new Set(all).size).toBe(SPECIES.length)
+  })
+
+  it('dresses every species in the player\'s accent colour', () => {
+    for (const s of SPECIES) {
+      const fills = speciesArt(s.key, { hair: '#3a2a1d', skin: '#e0a878', accent: '#8a5ad8' }).map((r) => r.fill)
+      expect(fills, s.key).toContain('#8a5ad8')
+    }
   })
 })

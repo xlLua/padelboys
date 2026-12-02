@@ -1,7 +1,7 @@
 import { CODE_ALPHABET, PALETTE, TRANSPARENT } from './pixels.js'
 
-// Logistics icons, stored exactly like a player's drawn avatar: a 10x8 grid
-// of PALETTE codes as one 80-char string ('.' is transparent), so they render
+// Logistics icons, stored exactly like a player's drawn avatar: a 10x10 grid
+// of PALETTE codes as one 100-char string ('.' is transparent), so they render
 // through avatarToRects() at avatar size. Rows are joined below only to keep
 // the art readable here.
 //
@@ -12,6 +12,7 @@ export const ICONS = {
   // columns so it's at most a pixel wider than the ball on each side.
   court: [
     '..........',
+    '..........',
     '.66666666.',
     '.6xx33xx6.',
     '.6xx33xx6.',
@@ -19,8 +20,10 @@ export const ICONS = {
     '.6xx33xx6.',
     '.66666666.',
     '..........',
+    '..........',
   ].join(''),
   ball: [
+    '..........',
     '..........',
     '...uuuu...',
     '..6uuuu6..',
@@ -29,8 +32,10 @@ export const ICONS = {
     '..6uuut6..',
     '...tttt...',
     '..........',
+    '..........',
   ].join(''),
   can: [
+    '..........',
     '..........',
     '...4444...',
     '...5ttt...',
@@ -38,6 +43,7 @@ export const ICONS = {
     '...5ttt...',
     '...5ttt...',
     '...3333...',
+    '..........',
     '..........',
   ].join(''),
 }

@@ -171,8 +171,8 @@ describe('nearestCode', () => {
 })
 
 describe('10x10 grid', () => {
-  it('stores 80 cells: a 10x8 drawing above the 2-row accent band', () => {
-    expect(CELL_COUNT).toBe(80)
+  it('stores 100 cells: the whole 10x10 square is the drawing', () => {
+    expect(CELL_COUNT).toBe(100)
   })
 })
 
@@ -198,6 +198,16 @@ describe('upgradeLegacyAvatar', () => {
     const rows = up.match(/.{10}/g)
     expect(rows.slice(0, 2)).toEqual(['..........', '..........'])
     legacy.match(/.{8}/g).forEach((row, y) => expect(rows[y + 2]).toBe(`.${row}.`))
+  })
+
+  it('turns the old accent band into two drawn rows in the accent colour', () => {
+    const rows = upgradeLegacyAvatar(legacy, '#ff4d8d').match(/.{10}/g)
+    expect(rows.slice(8)).toEqual([hexToCode('#ff4d8d').repeat(10), hexToCode('#ff4d8d').repeat(10)])
+  })
+
+  it('upgrades a 10x8 avatar by adding just the band', () => {
+    const v2 = '1'.repeat(80)
+    expect(upgradeLegacyAvatar(v2, '#ffb03a')).toBe(v2 + hexToCode('#ffb03a').repeat(20))
   })
 
   it('leaves a current-format avatar alone', () => {

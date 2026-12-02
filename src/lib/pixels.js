@@ -1,8 +1,7 @@
-// Player-drawn avatars: a 10x8 grid of palette indices stored as one 80-char
-// string on players.avatar. The tile is 10x10: rows 8-9 stay reserved for the
-// accent band that Avatar.jsx paints underneath, which is why the grid is 8
-// rows and not 10. (Before the 10x10 tile, avatars were 8x6 / 48 chars; see
-// upgradeLegacyAvatar.)
+// Player-drawn avatars: a 10x10 grid of palette indices stored as one 100-char
+// string on players.avatar. The whole square is the drawing. (Older formats —
+// 8x6 / 48 chars and 10x8 / 80 chars, both with a 2-row accent band painted
+// underneath — are still read; see upgradeLegacyAvatar.)
 //
 // A cell is one character: '.' is transparent, anything else is an index into
 // PALETTE via CODE_ALPHABET.
@@ -13,8 +12,7 @@
 // current order so this fails loudly rather than quietly.
 
 export const GRID_W = 10
-export const GRID_H = 8
-export const TILE = 10
+export const GRID_H = 10
 export const CELL_COUNT = GRID_W * GRID_H
 export const TRANSPARENT = '.'
 
@@ -55,24 +53,36 @@ export function isValidAvatar(str) {
   return typeof str === 'string' && AVATAR_RE.test(str)
 }
 
-// The old 8x6 format. The 10x10 migration converted every stored avatar, but
-// a stale cached app could still send one, so it's still understood.
-const LEGACY_W = 8
-const LEGACY_H = 6
-const LEGACY_RE = new RegExp(`^[.${CODE_ALPHABET}]{${LEGACY_W * LEGACY_H}}$`)
+// Older formats, each drawn above a 2-row accent band in the player's accent
+// colour. Migrations converted every stored avatar, but a stale cached app
+// could still send one, so they're still understood.
+const V1 = { w: 8, h: 6 } // 48 chars, 8x8 tile
+const V2 = { w: 10, h: 8 } // 80 chars, 10x10 tile with the band
+const legacyRe = ({ w, h }) => new RegExp(`^[.${CODE_ALPHABET}]{${w * h}}$`)
+const V1_RE = legacyRe(V1)
+const V2_RE = legacyRe(V2)
 
 export function isLegacyAvatar(str) {
-  return typeof str === 'string' && LEGACY_RE.test(str)
+  return typeof str === 'string' && (V1_RE.test(str) || V2_RE.test(str))
 }
 
-// Same pixels, same size, in the new grid: a column of padding on each side
-// and two empty rows on top, so the art still sits right on the accent band.
-// Mirrors the SQL in the 10x10 avatars migration.
-export function upgradeLegacyAvatar(str) {
-  if (!isLegacyAvatar(str)) return str
-  let out = TRANSPARENT.repeat(GRID_W * (GRID_H - LEGACY_H))
-  for (let y = 0; y < LEGACY_H; y++) {
-    out += TRANSPARENT + str.slice(y * LEGACY_W, (y + 1) * LEGACY_W) + TRANSPARENT
+// Same pixels at the same size in the 10x10 grid. 8x6 art gets a column of
+// padding each side and two empty rows on top (so it sits on the band, as it
+// did); then the band it used to be shown with becomes two drawn rows in the
+// accent colour. Mirrors the SQL in the avatar migrations.
+export function upgradeLegacyAvatar(str, accent) {
+  if (typeof str !== 'string') return str
+  let out = str
+  if (V1_RE.test(out)) {
+    let padded = TRANSPARENT.repeat(V2.w * (V2.h - V1.h))
+    for (let y = 0; y < V1.h; y++) {
+      padded += TRANSPARENT + out.slice(y * V1.w, (y + 1) * V1.w) + TRANSPARENT
+    }
+    out = padded
+  }
+  if (V2_RE.test(out)) {
+    const band = accent ? nearestCode(accent) : TRANSPARENT
+    out += band.repeat(GRID_W * (GRID_H - V2.h))
   }
   return out
 }
@@ -179,8 +189,8 @@ export function cellsToRects(cells) {
   return out
 }
 
-export function avatarToRects(str) {
-  return cellsToRects(decodeCells(upgradeLegacyAvatar(str)))
+export function avatarToRects(str, accent) {
+  return cellsToRects(decodeCells(upgradeLegacyAvatar(str, accent)))
 }
 
 // Builds avatar-format art from rows written as characters, with a local key
