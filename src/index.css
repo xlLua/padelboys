@@ -330,16 +330,15 @@ nav a.plus.on .plusbox{background:var(--pink);color:var(--cream)}
 /* ---------- match logistics: court booked + who brings what ---------- */
 .extras{margin:12px 0 4px}
 .extras .lever{margin-bottom:10px}
-.bringline{display:flex;align-items:baseline;gap:10px;font-size:18px;line-height:1.2;margin:4px 0}
+.bringline{display:flex;align-items:center;gap:8px;font-size:18px;line-height:1.2;margin:4px 0}
+.picon{flex:none;display:block;image-rendering:pixelated}
 .bringline .lbl{font-size:7px;color:var(--lav);flex:none;width:7ch}
 .bringline .who{color:var(--cream);min-width:0;overflow-wrap:anywhere}
 .bringline .who.none{color:#7a6a8a}
 .bringrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
 .bringrow .hint{margin:0;font-size:17px}
-.bringbtn{font-family:'Press Start 2P',monospace;font-size:8px;padding:8px 10px;cursor:pointer;
+.bringbtn{display:inline-flex;align-items:center;gap:6px;font-family:'Press Start 2P',monospace;font-size:8px;padding:6px 10px 6px 7px;cursor:pointer;
   color:var(--cream);background:var(--ink);border:2px solid var(--court)}
-.bringbtn.on{color:var(--dusk);background:var(--sun);border-color:var(--cream)}
+.bringbtn.on{color:var(--sun);border-color:var(--sun)}
 .extras.compact{margin:12px 0 0;padding-top:10px;border-top:2px dashed var(--court)}
-.extras.compact .bringline{font-size:16px;margin:2px 0}
-.courtbadge{display:inline-block;font-size:7px;padding:5px 7px;margin-bottom:6px;color:var(--cream);background:#5a4630}
-.courtbadge.on{color:var(--dusk);background:var(--sun)}
+.extras.compact .bringline{font-size:16px;margin:3px 0}

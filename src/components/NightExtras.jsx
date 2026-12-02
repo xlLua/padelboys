@@ -1,4 +1,5 @@
 import { joinedPlayers } from '../lib/nights.js'
+import PixelIcon from './PixelIcon.jsx'
 
 const NOTHING_BROUGHT = { balls: false, drinks: false }
 
@@ -8,12 +9,20 @@ function whoBrings(night, players, item) {
     .map((p) => p.name)
 }
 
-function BringLine({ label, names }) {
+// One status line: the icon is lit when it's covered, grey when it isn't.
+function StatusLine({ icon, label, covered, text }) {
   return (
-    <div className="bringline">
+    <div className={`bringline ${covered ? 'on' : ''}`}>
+      <PixelIcon name={icon} off={!covered} title={`${label}: ${covered ? 'yes' : 'no'}`} />
       <span className="lbl p2">{label}</span>
-      <span className={names.length ? 'who' : 'who none'}>{names.length ? names.join(' + ') : 'NOBODY YET'}</span>
+      <span className={covered ? 'who' : 'who none'}>{text}</span>
     </div>
+  )
+}
+
+function BringLine({ icon, label, names }) {
+  return (
+    <StatusLine icon={icon} label={label} covered={names.length > 0} text={names.length ? names.join(' + ') : 'NOBODY YET'} />
   )
 }
 
@@ -25,13 +34,15 @@ export default function NightExtras({ night, players, me, readOnly = false, onTo
   const booked = night.court_booked === true
   const joined = me ? night.playerIds.has(me.id) : false
   const mine = (me && night.bringing?.get(me.id)) ?? NOTHING_BROUGHT
+  const balls = whoBrings(night, players, 'balls')
+  const drinks = whoBrings(night, players, 'drinks')
 
   if (readOnly) {
     return (
       <div className="extras compact">
-        <div className={`courtbadge p2 ${booked ? 'on' : ''}`}>{booked ? '✓ COURT BOOKED' : 'COURT NOT BOOKED'}</div>
-        <BringLine label="BALLS" names={whoBrings(night, players, 'balls')} />
-        <BringLine label="DRINKS" names={whoBrings(night, players, 'drinks')} />
+        <StatusLine icon="check" label="COURT" covered={booked} text={booked ? 'BOOKED' : 'NOT BOOKED YET'} />
+        <BringLine icon="ball" label="BALLS" names={balls} />
+        <BringLine icon="can" label="DRINKS" names={drinks} />
       </div>
     )
   }
@@ -45,14 +56,15 @@ export default function NightExtras({ night, players, me, readOnly = false, onTo
         onClick={() => onToggleCourtBooked(night.id, !booked)}
       >
         <span className="track"><span className="knob"></span></span>
+        <PixelIcon name="check" off={!booked} />
         <span className="txt">
           {booked ? 'COURT BOOKED' : 'COURT NOT BOOKED'}
           <small>{booked ? 'all set — see you there' : 'tap once someone has booked it'}</small>
         </span>
       </button>
 
-      <BringLine label="BALLS" names={whoBrings(night, players, 'balls')} />
-      <BringLine label="DRINKS" names={whoBrings(night, players, 'drinks')} />
+      <BringLine icon="ball" label="BALLS" names={balls} />
+      <BringLine icon="can" label="DRINKS" names={drinks} />
 
       {joined && (
         <div className="bringrow">
@@ -63,7 +75,8 @@ export default function NightExtras({ night, players, me, readOnly = false, onTo
             aria-pressed={mine.balls}
             onClick={() => onToggleBringing(night.id, 'balls', !mine.balls)}
           >
-            {mine.balls ? '✓ ' : ''}BALLS
+            <PixelIcon name="ball" off={!mine.balls} />
+            BALLS
           </button>
           <button
             type="button"
@@ -71,7 +84,8 @@ export default function NightExtras({ night, players, me, readOnly = false, onTo
             aria-pressed={mine.drinks}
             onClick={() => onToggleBringing(night.id, 'drinks', !mine.drinks)}
           >
-            {mine.drinks ? '✓ ' : ''}DRINKS
+            <PixelIcon name="can" off={!mine.drinks} />
+            DRINKS
           </button>
         </div>
       )}
