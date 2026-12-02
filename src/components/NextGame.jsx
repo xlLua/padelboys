@@ -124,9 +124,12 @@ export default function NextGame({ night, players, ratings, onShuffle, shuffleTo
           )}
         </div>
         <div className="presence">
-          {joined.map((p) => (
-            <PlayerChip key={p.id} player={p} framed />
-          ))}
+          <div className="presplayers">
+            {joined.map((p) => (
+              <PlayerChip key={p.id} player={p} framed />
+            ))}
+          </div>
+          <NightExtras night={night} players={players} readOnly />
         </div>
         {!ready ? (
           <div className="note">
@@ -155,7 +158,6 @@ export default function NextGame({ night, players, ratings, onShuffle, shuffleTo
             <div id="fair">{dealing ? 'DEALING...' : ''}</div>
           </>
         )}
-        <NightExtras night={night} players={players} readOnly />
       </div>
     </section>
   )

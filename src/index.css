@@ -125,7 +125,11 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .when .d{font-size:10px;color:var(--orange)}
 .when .c{font-size:8px;color:var(--dusk);background:var(--sun);padding:5px 6px}
 .fullb{font-size:8px;color:var(--cream);background:var(--pink);padding:5px 6px}
-.presence{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:14px}
+.presence{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
+.presplayers{display:flex;flex-wrap:wrap;gap:10px;min-width:0}
+/* Home card status icons, right of the players; padded down to sit level
+   with the framed avatars (4px border + 4px padding). */
+.statusicons{display:flex;gap:6px;margin-left:auto;flex:none;padding-top:8px}
 .pa{background:none;border:var(--px) solid var(--court);padding:4px}
 .qm{font-size:26px;line-height:1;color:var(--lav);margin:14px 0 12px;
   text-shadow:4px 4px 0 var(--ink);animation:qblink 1.6s steps(2) infinite}
@@ -340,5 +344,3 @@ nav a.plus.on .plusbox{background:var(--pink);color:var(--cream)}
 .bringbtn{display:inline-flex;align-items:center;gap:6px;font-family:'Press Start 2P',monospace;font-size:8px;padding:6px 10px 6px 7px;cursor:pointer;
   color:var(--cream);background:var(--ink);border:2px solid var(--court)}
 .bringbtn.on{color:var(--sun);border-color:var(--sun)}
-.extras.compact{margin:12px 0 0;padding-top:10px;border-top:2px dashed var(--court)}
-.extras.compact .bringline{font-size:16px;margin:3px 0}

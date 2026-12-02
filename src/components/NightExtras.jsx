@@ -29,7 +29,7 @@ function BringLine({ icon, label, names }) {
 // Match logistics: whether the court is booked and who brings balls / drinks.
 // The matches tab gets the controls (anyone flips the court, each joined
 // player toggles their own items); the home card passes readOnly and only
-// shows the status.
+// shows the three status icons.
 export default function NightExtras({ night, players, me, readOnly = false, onToggleCourtBooked, onToggleBringing }) {
   const booked = night.court_booked === true
   const joined = me ? night.playerIds.has(me.id) : false
@@ -37,12 +37,14 @@ export default function NightExtras({ night, players, me, readOnly = false, onTo
   const balls = whoBrings(night, players, 'balls')
   const drinks = whoBrings(night, players, 'drinks')
 
+  // Home card: just the three icons, lit or greyed — the details and the
+  // controls are on the matches tab.
   if (readOnly) {
     return (
-      <div className="extras compact">
-        <StatusLine icon="check" label="COURT" covered={booked} text={booked ? 'BOOKED' : 'NOT BOOKED YET'} />
-        <BringLine icon="ball" label="BALLS" names={balls} />
-        <BringLine icon="can" label="DRINKS" names={drinks} />
+      <div className="statusicons">
+        <PixelIcon name="check" off={!booked} title={booked ? 'court booked' : 'court not booked yet'} />
+        <PixelIcon name="ball" off={balls.length === 0} title={balls.length ? `balls: ${balls.join(', ')}` : 'nobody brings balls yet'} />
+        <PixelIcon name="can" off={drinks.length === 0} title={drinks.length ? `drinks: ${drinks.join(', ')}` : 'nobody brings drinks yet'} />
       </div>
     )
   }
