@@ -1,10 +1,19 @@
-// Invoked daily by pg_cron (see the 20260817310000 migration). Pushes a
-// reminder to every joined player of every night happening today.
+// Invoked by pg_cron at 14:00 and 15:00 UTC (see the reminder_at_16_brussels
+// migration). Only the run that lands on 16:00 in Brussels sends anything, so
+// the reminder goes out at 16:00 local time in both summer and winter. Pushes
+// to every joined player of every night later today.
 import { createClient } from 'npm:@supabase/supabase-js@2'
 import { sendWebPush } from '../_shared/push.ts'
-import { isTodayInBrussels } from '../_shared/format.ts'
+import { hourInBrussels, isTodayInBrussels } from '../_shared/format.ts'
+
+const REMINDER_HOUR = 16
 
 Deno.serve(async () => {
+  const now = new Date()
+  if (hourInBrussels(now) !== REMINDER_HOUR) {
+    return new Response(`not ${REMINDER_HOUR}:00 in Brussels, skipping`, { status: 200 })
+  }
+
   const supabase = createClient(
     Deno.env.get('SUPABASE_URL')!,
     Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
@@ -19,8 +28,9 @@ Deno.serve(async () => {
     return new Response('failed to load game nights', { status: 500 })
   }
 
-  const now = new Date()
-  const todays = (nights ?? []).filter((n) => isTodayInBrussels(n.starts_at, now))
+  // Today's nights that haven't started yet: a morning game is already over
+  // by the time this runs.
+  const todays = (nights ?? []).filter((n) => isTodayInBrussels(n.starts_at, now) && new Date(n.starts_at) > now)
 
   const expiredIds: string[] = []
   for (const night of todays) {

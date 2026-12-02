@@ -49,7 +49,7 @@ A small mobile web app (PWA) for exactly these 6 players. Anyone plans a game ni
 25. As a player, I want to sign out from the account screen, so that a shared or new device isn't a problem.
 26. As a player, I want to set my username (max 6 chars) and upload a photo that gets pixelated into a 16×16 avatar, so that my identity fits the arcade style.
 27. As a player, I want a one-time hint explaining how to add the app to my home screen, so that I get the full-screen app and push notifications.
-28. As a player, I want push notifications for a newly planned night and a reminder on the morning of a game day, so that I never miss a night.
+28. As a player, I want push notifications for a newly planned night and a reminder at 16:00 on a game day, so that I never miss a night.
 29. As a player, I want to toggle notifications off in account, so that I control the noise.
 30. As a player, I want a delightful splash screen (press start, bouncing ball, starfield) and a live ticker with streaks and the next game, so that opening the app feels like our arcade, not a spreadsheet.
 31. As a player, I want the app to work correctly on my phone as an installed PWA, so that it feels like a native app.
@@ -64,7 +64,7 @@ A small mobile web app (PWA) for exactly these 6 players. Anyone plans a game ni
 - **Rules enforced**: join cap 4 (FULL); schedule requires exactly 4 joined; any player can reshuffle until the night has ≥1 set logged, then locked; roster change resets the schedule; set score 0–7 per side, equal scores rejected; flexible set count per night (≥1); finishing a night is explicit and moves it to history; sets deletable only on the most recent finished/pending night.
 - **Pending nights**: a night whose datetime has passed and isn't finished appears in the log (+) tab; fully finished nights disappear from there.
 - **Avatars**: photo upload, client-side crop-to-square and downscale to 16×16 via canvas, stored as small data/blob in Supabase, rendered with `image-rendering: pixelated` and the mock's pixel frame. The mock's SVG pixel avatars are the fallback for players without a photo.
-- **Notifications**: Web Push via service worker (works on iOS ≥16.4 when installed on home screen). Events: night planned, reminder on the morning of a game day. Sent from a Supabase Edge Function (planned → on insert; reminder → scheduled function). Per-device subscription; toggle in account. No e-mail.
+- **Notifications**: Web Push via service worker (works on iOS ≥16.4 when installed on home screen). Events: night planned, someone joined, reminder at 16:00 (Brussels) on a game day for nights that have not started yet. Sent from a Supabase Edge Function (planned → on insert; reminder → scheduled function). Per-device subscription; toggle in account. No e-mail.
 - **PWA**: manifest + service worker (offline shell caching is nice-to-have, not required); the add-to-home-screen hint overlay shows once (localStorage flag).
 - **Realtime**: joins, schedule and logged sets sync live between devices (Supabase Realtime); last shuffle wins.
 - **Rotation and ELO weight**: one round = one logged set. Group size fixes the round count (4 -> 3, 5 -> 15, 6 -> 12) and every player swings the same 96-point ELO budget per night, so K = 24 x players / rounds. A 4-player, 3-round night keeps K=32, leaving existing history untouched.
