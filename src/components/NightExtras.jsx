@@ -17,13 +17,24 @@ function BringLine({ label, names }) {
   )
 }
 
-// Match logistics shared by the home and matches cards: whether the court is
-// booked (anyone can flip it) and who brings balls / drinks (each joined
-// player toggles their own).
-export default function NightExtras({ night, players, me, onToggleCourtBooked, onToggleBringing }) {
+// Match logistics: whether the court is booked and who brings balls / drinks.
+// The matches tab gets the controls (anyone flips the court, each joined
+// player toggles their own items); the home card passes readOnly and only
+// shows the status.
+export default function NightExtras({ night, players, me, readOnly = false, onToggleCourtBooked, onToggleBringing }) {
   const booked = night.court_booked === true
   const joined = me ? night.playerIds.has(me.id) : false
   const mine = (me && night.bringing?.get(me.id)) ?? NOTHING_BROUGHT
+
+  if (readOnly) {
+    return (
+      <div className="extras compact">
+        <div className={`courtbadge p2 ${booked ? 'on' : ''}`}>{booked ? '✓ COURT BOOKED' : 'COURT NOT BOOKED'}</div>
+        <BringLine label="BALLS" names={whoBrings(night, players, 'balls')} />
+        <BringLine label="DRINKS" names={whoBrings(night, players, 'drinks')} />
+      </div>
+    )
+  }
 
   return (
     <div className="extras">

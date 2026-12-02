@@ -545,10 +545,7 @@ export default function App() {
             night={nextNight}
             players={players}
             ratings={ratings}
-            me={me}
             onShuffle={handleShuffle}
-            onToggleCourtBooked={handleToggleCourtBooked}
-            onToggleBringing={handleToggleBringing}
             shuffleToken={shuffleToken?.nightId === nextNight.id ? shuffleToken.token : null}
           />
         ) : (

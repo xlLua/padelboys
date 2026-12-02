@@ -86,7 +86,7 @@ function ScheduleSet({ set, index, players, joined, ratings, revealCount }) {
   )
 }
 
-export default function NextGame({ night, players, ratings, me, onShuffle, shuffleToken, onToggleCourtBooked, onToggleBringing }) {
+export default function NextGame({ night, players, ratings, onShuffle, shuffleToken }) {
   const joined = joinedPlayers(night, players)
   const full = isFull(joined.length)
   const ready = isReady(joined.length)
@@ -155,13 +155,7 @@ export default function NextGame({ night, players, ratings, me, onShuffle, shuff
             <div id="fair">{dealing ? 'DEALING...' : ''}</div>
           </>
         )}
-        <NightExtras
-          night={night}
-          players={players}
-          me={me}
-          onToggleCourtBooked={onToggleCourtBooked}
-          onToggleBringing={onToggleBringing}
-        />
+        <NightExtras night={night} players={players} readOnly />
       </div>
     </section>
   )
