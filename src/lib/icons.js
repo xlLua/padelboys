@@ -8,16 +8,17 @@ import { CODE_ALPHABET, PALETTE, TRANSPARENT } from './pixels.js'
 //   x #4fb8d8 court blue  6 #ffffff white  3 #8a8a8a net    u #ffd23a yellow
 //   t #ffb03a orange      v #ff4d8d pink   5 #f4f4f4 shine  4 #c8c8c8 silver
 export const ICONS = {
-  // A padel court from above: white walls and service lines, net in the middle.
+  // A padel court from above: white outline, net down the middle. Kept to 8
+  // columns so it's at most a pixel wider than the ball on each side.
   court: [
     '..........',
-    '6666666666',
-    '6x6x33x6x6',
-    '6x6x33x6x6',
-    '6x663366x6',
-    '6x6x33x6x6',
-    '6x6x33x6x6',
-    '6666666666',
+    '.66666666.',
+    '.6xx33xx6.',
+    '.6xx33xx6.',
+    '.6xx33xx6.',
+    '.6xx33xx6.',
+    '.66666666.',
+    '..........',
   ].join(''),
   ball: [
     '..........',
