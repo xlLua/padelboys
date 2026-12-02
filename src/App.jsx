@@ -39,16 +39,40 @@ function toNight(row) {
     ends_at: row.ends_at,
     status: row.status,
     at_cronos: row.at_cronos ?? true,
+    court_booked: row.court_booked ?? false,
+    created_by: row.created_by ?? null,
     schedule: row.schedule ?? null,
     playerIds: new Set((row.night_players ?? []).map((np) => np.player_id)),
+    // playerId → { balls, drinks }: what each joined player says they'll bring.
+    bringing: new Map(
+      (row.night_players ?? []).map((np) => [np.player_id, { balls: !!np.brings_balls, drinks: !!np.brings_drinks }]),
+    ),
     sets: (row.sets ?? []).map(toSet).sort((a, b) => a.set_index - b.set_index),
   }
 }
 
+const NOTHING_BROUGHT = { balls: false, drinks: false }
+
 function addJoin(nights, nightId, joinedPlayerId) {
-  return nights.map((n) =>
-    n.id === nightId ? { ...n, playerIds: new Set(n.playerIds).add(joinedPlayerId), schedule: null } : n,
-  )
+  return nights.map((n) => {
+    if (n.id !== nightId) return n
+    const bringing = new Map(n.bringing)
+    if (!bringing.has(joinedPlayerId)) bringing.set(joinedPlayerId, NOTHING_BROUGHT)
+    return { ...n, playerIds: new Set(n.playerIds).add(joinedPlayerId), bringing, schedule: null }
+  })
+}
+
+function setBringing(nights, nightId, playerId, bringing) {
+  return nights.map((n) => {
+    if (n.id !== nightId || !n.playerIds.has(playerId)) return n
+    const next = new Map(n.bringing)
+    next.set(playerId, bringing)
+    return { ...n, bringing: next }
+  })
+}
+
+function setCourtBooked(nights, nightId, courtBooked) {
+  return nights.map((n) => (n.id === nightId ? { ...n, court_booked: courtBooked } : n))
 }
 
 function removeJoin(nights, nightId, leftPlayerId) {
@@ -56,7 +80,9 @@ function removeJoin(nights, nightId, leftPlayerId) {
     if (n.id !== nightId) return n
     const playerIds = new Set(n.playerIds)
     playerIds.delete(leftPlayerId)
-    return { ...n, playerIds, schedule: null }
+    const bringing = new Map(n.bringing)
+    bringing.delete(leftPlayerId)
+    return { ...n, playerIds, bringing, schedule: null }
   })
 }
 
@@ -106,7 +132,7 @@ export default function App() {
   function loadNights() {
     supabase
       .from('game_nights')
-      .select('*, night_players(player_id), sets(*)')
+      .select('*, night_players(player_id, brings_balls, brings_drinks), sets(*)')
       .order('starts_at')
       .then(({ data, error }) => {
         if (error) console.error('failed to load game nights', error)
@@ -168,6 +194,14 @@ export default function App() {
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'night_players' }, (payload) => {
         setNights((prev) => addJoin(prev, payload.new.night_id, payload.new.player_id))
       })
+      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'night_players' }, (payload) => {
+        setNights((prev) =>
+          setBringing(prev, payload.new.night_id, payload.new.player_id, {
+            balls: !!payload.new.brings_balls,
+            drinks: !!payload.new.brings_drinks,
+          }),
+        )
+      })
       .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'night_players' }, (payload) => {
         setNights((prev) => removeJoin(prev, payload.old.night_id, payload.old.player_id))
       })
@@ -182,6 +216,7 @@ export default function App() {
                   schedule: payload.new.schedule ?? null,
                   status: payload.new.status,
                   at_cronos: payload.new.at_cronos ?? true,
+                  court_booked: payload.new.court_booked ?? false,
                 }
               : n,
           ),
@@ -326,6 +361,34 @@ export default function App() {
       return
     }
     setNights((prev) => prev.map((n) => (n.id === nightId ? { ...n, status: 'finished' } : n)))
+  }
+
+  // Both toggles update the screen straight away and roll back if the
+  // database refuses, so tapping feels instant on a slow connection.
+  async function handleToggleCourtBooked(nightId, courtBooked) {
+    setNights((prev) => setCourtBooked(prev, nightId, courtBooked))
+    const { error } = await supabase.from('game_nights').update({ court_booked: courtBooked }).eq('id', nightId)
+    if (error) {
+      console.error('failed to update court booking', error)
+      setNights((prev) => setCourtBooked(prev, nightId, !courtBooked))
+    }
+  }
+
+  async function handleToggleBringing(nightId, item, value) {
+    if (!playerId) return
+    const night = nights.find((n) => n.id === nightId)
+    const before = night?.bringing.get(playerId) ?? NOTHING_BROUGHT
+    setNights((prev) => setBringing(prev, nightId, playerId, { ...before, [item]: value }))
+    const column = item === 'balls' ? 'brings_balls' : 'brings_drinks'
+    const { error } = await supabase
+      .from('night_players')
+      .update({ [column]: value })
+      .eq('night_id', nightId)
+      .eq('player_id', playerId)
+    if (error) {
+      console.error(`failed to update ${item}`, error)
+      setNights((prev) => setBringing(prev, nightId, playerId, before))
+    }
   }
 
   async function handleEditTime(nightId, startsAt, endsAt) {
@@ -482,7 +545,10 @@ export default function App() {
             night={nextNight}
             players={players}
             ratings={ratings}
+            me={me}
             onShuffle={handleShuffle}
+            onToggleCourtBooked={handleToggleCourtBooked}
+            onToggleBringing={handleToggleBringing}
             shuffleToken={shuffleToken?.nightId === nextNight.id ? shuffleToken.token : null}
           />
         ) : (
@@ -505,6 +571,8 @@ export default function App() {
         onDeleteNight={handleDeleteNight}
         onAddHistory={handleAddHistory}
         onEditTime={handleEditTime}
+        onToggleCourtBooked={handleToggleCourtBooked}
+        onToggleBringing={handleToggleBringing}
       />
     ),
     log: (

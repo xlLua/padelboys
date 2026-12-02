@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import PlayerChip from './PlayerChip.jsx'
+import NightExtras from './NightExtras.jsx'
 import AdminHistory from './AdminHistory.jsx'
 import {
   NIGHT_CAP,
@@ -122,7 +123,7 @@ function EditTime({ night, onEditTime, onClose }) {
   )
 }
 
-function GameCard({ night, players, me, onJoin, onLeave, onDeleteNight, onEditTime }) {
+function GameCard({ night, players, me, onJoin, onLeave, onDeleteNight, onEditTime, onToggleCourtBooked, onToggleBringing }) {
   const joined = joinedPlayers(night, players)
   const full = isFull(joined.length)
   const mine = night.playerIds.has(me.id)
@@ -140,6 +141,13 @@ function GameCard({ night, players, me, onJoin, onLeave, onDeleteNight, onEditTi
           <PlayerChip key={p.id} player={p} />
         ))}
       </div>
+      <NightExtras
+        night={night}
+        players={players}
+        me={me}
+        onToggleCourtBooked={onToggleCourtBooked}
+        onToggleBringing={onToggleBringing}
+      />
       <div className="btnrow">
         <button
           className={`joinbtn ${mine ? 'leave' : ''}`}
@@ -174,7 +182,7 @@ function GameCard({ night, players, me, onJoin, onLeave, onDeleteNight, onEditTi
   )
 }
 
-export default function Matches({ nights, history, players, me, isAdmin, onJoin, onLeave, onPlan, onDeleteNight, onAddHistory, onEditTime }) {
+export default function Matches({ nights, history, players, me, isAdmin, onJoin, onLeave, onPlan, onDeleteNight, onAddHistory, onEditTime, onToggleCourtBooked, onToggleBringing }) {
   const [selectedDay, setSelectedDay] = useState(4)
   const [selectedTime, setSelectedTime] = useState(DEFAULT_TIME)
   const [selectedEndTime, setSelectedEndTime] = useState(DEFAULT_END_TIME)
@@ -218,6 +226,8 @@ export default function Matches({ nights, history, players, me, isAdmin, onJoin,
               onLeave={onLeave}
               onDeleteNight={onDeleteNight}
               onEditTime={onEditTime}
+              onToggleCourtBooked={onToggleCourtBooked}
+              onToggleBringing={onToggleBringing}
             />
           ))
         )}

@@ -326,3 +326,16 @@ nav a.plus.on .plusbox{background:var(--pink);color:var(--cream)}
 .lever .txt small{display:block;font-size:7px;color:var(--lav);margin-top:5px}
 
 @media (prefers-reduced-motion:reduce){.poolhead .n,.bar i.on.tip,.coin{animation:none}}
+
+/* ---------- match logistics: court booked + who brings what ---------- */
+.extras{margin:12px 0 4px}
+.extras .lever{margin-bottom:10px}
+.bringline{display:flex;align-items:baseline;gap:10px;font-size:18px;line-height:1.2;margin:4px 0}
+.bringline .lbl{font-size:7px;color:var(--lav);flex:none;width:7ch}
+.bringline .who{color:var(--cream);min-width:0;overflow-wrap:anywhere}
+.bringline .who.none{color:#7a6a8a}
+.bringrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px}
+.bringrow .hint{margin:0;font-size:17px}
+.bringbtn{font-family:'Press Start 2P',monospace;font-size:8px;padding:8px 10px;cursor:pointer;
+  color:var(--cream);background:var(--ink);border:2px solid var(--court)}
+.bringbtn.on{color:var(--dusk);background:var(--sun);border-color:var(--cream)}

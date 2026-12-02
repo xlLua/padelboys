@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import Avatar from './Avatar.jsx'
 import PlayerChip from './PlayerChip.jsx'
+import NightExtras from './NightExtras.jsx'
 import {
   NIGHT_CAP,
   formatNightWhen,
@@ -85,7 +86,7 @@ function ScheduleSet({ set, index, players, joined, ratings, revealCount }) {
   )
 }
 
-export default function NextGame({ night, players, ratings, onShuffle, shuffleToken }) {
+export default function NextGame({ night, players, ratings, me, onShuffle, shuffleToken, onToggleCourtBooked, onToggleBringing }) {
   const joined = joinedPlayers(night, players)
   const full = isFull(joined.length)
   const ready = isReady(joined.length)
@@ -154,6 +155,13 @@ export default function NextGame({ night, players, ratings, onShuffle, shuffleTo
             <div id="fair">{dealing ? 'DEALING...' : ''}</div>
           </>
         )}
+        <NightExtras
+          night={night}
+          players={players}
+          me={me}
+          onToggleCourtBooked={onToggleCourtBooked}
+          onToggleBringing={onToggleBringing}
+        />
       </div>
     </section>
   )
