@@ -13,6 +13,15 @@ import {
   isValidAvatar,
 } from '../lib/pixels.js'
 import { SAVED_AVATAR_LIMIT, deleteSavedAvatar, listSavedAvatars, saveAvatar } from '../lib/savedAvatars.js'
+import { copyAvatarToClipboard, parseAvatarText, readAvatarFromClipboard, readAvatarFromPasteEvent } from '../lib/avatarImport.js'
+
+const IMPORT_ERRORS = {
+  text: "THAT'S NOT AN AVATAR CODE OR IMAGE",
+  image: "COULD NOT READ THAT IMAGE",
+  empty: 'CLIPBOARD IS EMPTY',
+  denied: 'NO CLIPBOARD ACCESS — PASTE IN THE BOX BELOW',
+  unsupported: 'NO CLIPBOARD ACCESS — PASTE IN THE BOX BELOW',
+}
 
 const SAVE_DEBOUNCE_MS = 600
 
@@ -69,6 +78,36 @@ export default function AvatarEditor({ me, onAvatarChange }) {
       setSaved((prev) => [result, ...prev])
       setSavedNote('★ ADDED TO MY AVATARS')
     }
+  }
+
+  // Clipboard: copy the current drawing as a code, or import a code or image.
+  const [clipNote, setClipNote] = useState('')
+  const [showPasteBox, setShowPasteBox] = useState(false)
+
+  function applyImport(result) {
+    if (result.avatar) {
+      commit(decodeCells(result.avatar))
+      setShowPasteBox(false)
+      setClipNote('★ IMPORTED — + SAVE THIS ONE TO KEEP IT')
+      return
+    }
+    setClipNote(IMPORT_ERRORS[result.error] ?? IMPORT_ERRORS.text)
+    if (result.error === 'denied' || result.error === 'unsupported') setShowPasteBox(true)
+  }
+
+  async function handleImport() {
+    setClipNote('')
+    applyImport(await readAvatarFromClipboard())
+  }
+
+  async function handlePaste(e) {
+    e.preventDefault()
+    applyImport(await readAvatarFromPasteEvent(e))
+  }
+
+  async function handleCopy() {
+    const ok = await copyAvatarToClipboard(encodeCells(cellsRef.current))
+    setClipNote(ok ? '★ CODE COPIED — PASTE IT ANYWHERE' : 'COULD NOT COPY')
   }
 
   async function handleDeleteSaved(id) {
@@ -141,8 +180,29 @@ export default function AvatarEditor({ me, onAvatarChange }) {
           <button className="pedclear" onClick={() => commit(decodeCells(TRANSPARENT.repeat(GRID_W * GRID_H)))}>
             CLEAR
           </button>
+          <div className="pedclip">
+            <button type="button" className="pedclear" onClick={handleImport}>
+              ⇩ PASTE
+            </button>
+            <button type="button" className="pedclear" onClick={handleCopy}>
+              ⧉ COPY
+            </button>
+          </div>
         </div>
       </div>
+      {clipNote && <div className="note">{clipNote}</div>}
+      {showPasteBox && (
+        <textarea
+          className="pxinput pedpaste"
+          rows={2}
+          placeholder="LONG-PRESS HERE → PASTE (AVATAR CODE OR IMAGE)"
+          onPaste={handlePaste}
+          onChange={(e) => {
+            // Some keyboards insert text without a paste event.
+            if (e.target.value.replace(/\s+/g, '').length >= GRID_W * GRID_H) applyImport(parseFromField(e.target.value))
+          }}
+        />
+      )}
 
       <div
         className="pgrid"
@@ -228,4 +288,9 @@ function startingCells(me) {
   if (!me) return decodeCells(TRANSPARENT.repeat(GRID_W * GRID_H))
   if (isValidAvatar(me.avatar)) return decodeCells(me.avatar)
   return decodeCells(avatarFromSpecies(me.species, me))
+}
+
+function parseFromField(text) {
+  const avatar = parseAvatarText(text)
+  return avatar ? { avatar } : { error: 'text' }
 }

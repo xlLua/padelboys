@@ -348,3 +348,5 @@ nav a.plus.on .plusbox{background:var(--pink);color:var(--cream)}
   font-family:'Press Start 2P',monospace;font-size:7px;line-height:1;cursor:pointer;
   color:var(--cream);background:var(--pink);border:2px solid var(--cream)}
 .pedclear:disabled{opacity:.5;cursor:default}
+.pedclip{display:flex;gap:6px;flex-wrap:wrap}
+.pedpaste{width:100%;margin:6px 0 4px;font-size:8px;resize:none}
