@@ -6,3 +6,4 @@ dist-ssr
 .playwright-mcp
 .vercel
 .env*
+.DS_Store
