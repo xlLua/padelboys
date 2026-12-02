@@ -78,8 +78,8 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .soon .big{font-size:12px;color:var(--orange);margin-bottom:16px}
 
 /* ---------- avatars ---------- */
-.av{width:32px;height:32px;flex:none;image-rendering:pixelated;shape-rendering:crispEdges}
-.av.sm{width:24px;height:24px}
+.av{width:40px;height:40px;flex:none;image-rendering:pixelated;shape-rendering:crispEdges}
+.av.sm{width:30px;height:30px}
 
 /* ---------- buttons ---------- */
 .shuf{display:block;width:100%;font-family:'Press Start 2P',monospace;font-size:10px;
@@ -103,7 +103,7 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 
 /* ---------- account ---------- */
 .me{display:flex;justify-content:center;margin-bottom:14px}
-.me .av{width:96px;height:96px}
+.me .av{width:120px;height:120px}
 .pxinput{display:block;width:100%;background:var(--dusk);border:var(--px) solid var(--court);
   color:var(--cream);font-family:inherit;font-size:16px;padding:12px 10px;margin-bottom:14px;outline:none;
   -webkit-min-logical-width:0;min-width:0;box-sizing:border-box}
@@ -127,9 +127,9 @@ h2.p2::before{content:"\25B8  ";color:var(--cream)}
 .fullb{font-size:8px;color:var(--cream);background:var(--pink);padding:5px 6px}
 .presence{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px}
 .presplayers{display:flex;flex-wrap:wrap;gap:10px;min-width:0}
-/* Home card status icons, right of the players; padded down to sit level
-   with the framed avatars (4px border + 4px padding). */
-.statusicons{display:flex;gap:6px;margin-left:auto;flex:none;padding-top:8px}
+/* Home card status icons: stacked on the right of the players. The tiles'
+   own transparent rows space them out, so there's no gap between them. */
+.statusicons{display:flex;flex-direction:column;margin-left:auto;flex:none}
 .pa{background:none;border:var(--px) solid var(--court);padding:4px}
 .qm{font-size:26px;line-height:1;color:var(--lav);margin:14px 0 12px;
   text-shadow:4px 4px 0 var(--ink);animation:qblink 1.6s steps(2) infinite}
@@ -254,16 +254,16 @@ nav a.plus.on .plusbox{background:var(--pink);color:var(--cream)}
 @media (prefers-reduced-motion:reduce){.press,.tk,.stars,.hball{animation:none}}
 
 /* ---------- avatar editor ---------- */
-.av.lg{width:72px;height:72px}
+.av.lg{width:90px;height:90px}
 .ped{margin-top:6px}
 .pedtop{display:flex;align-items:center;gap:14px;margin-bottom:12px}
 .pedmeta{flex:1;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 .pedclear{font-family:'Press Start 2P',monospace;font-size:8px;color:var(--cream);
   background:var(--court-dk);border:none;padding:8px 10px;cursor:pointer}
 .pedclear:hover{background:var(--pink);color:var(--ink)}
-.pgrid{display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(6,1fr);
+.pgrid{display:grid;grid-template-columns:repeat(10,1fr);grid-template-rows:repeat(8,1fr);
   gap:1px;background:var(--court-dk);border:var(--px) solid var(--court);
-  touch-action:none;aspect-ratio:8/6;width:100%}
+  touch-action:none;aspect-ratio:10/8;width:100%}
 .pc{border:none;padding:0;margin:0;cursor:crosshair;background:var(--ink);
   touch-action:none;-webkit-tap-highlight-color:transparent;min-width:0}
 .pc.empty{background-image:

@@ -4,6 +4,7 @@ import { SPECIES, avatarFromSpecies } from '../lib/avatars.js'
 import {
   GRID_H,
   GRID_W,
+  upgradeLegacyAvatar,
   PALETTE,
   PALETTE_GROUPS,
   TRANSPARENT,
@@ -154,6 +155,7 @@ export default function AvatarEditor({ me, onAvatarChange }) {
 
 function startingCells(me) {
   if (!me) return decodeCells(TRANSPARENT.repeat(GRID_W * GRID_H))
-  if (isValidAvatar(me.avatar)) return decodeCells(me.avatar)
+  const avatar = upgradeLegacyAvatar(me.avatar)
+  if (isValidAvatar(avatar)) return decodeCells(avatar)
   return decodeCells(avatarFromSpecies(me.species, me))
 }

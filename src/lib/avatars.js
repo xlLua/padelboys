@@ -1,4 +1,4 @@
-import { encodeCells, rectsToCells } from './pixels.js'
+import { artFromRows, cellsToRects, decodeCells } from './pixels.js'
 
 export const ACCENT_PALETTE = [
   '#ffb03a', '#ff4d8d', '#7fd4e8', '#0f7f74',
@@ -26,72 +26,103 @@ export function isValidAccent(hex) {
 
 const DARK = '#140a20'
 
+// The premade characters, drawn on the 10x8 avatar grid (the accent band adds
+// rows 8-9 underneath). Each row is one line of pixels; the key under each
+// drawing maps its letters to palette colours, '.' is transparent.
 const FIXED_ART = {
-  bear: [
-    { x: 0, y: 0, w: 2, h: 1, fill: '#5a3418' },
-    { x: 6, y: 0, w: 2, h: 1, fill: '#5a3418' },
-    { x: 2, y: 0, w: 4, h: 1, fill: '#8a5a34' },
-    { x: 1, y: 1, w: 6, h: 1, fill: '#8a5a34' },
-    { x: 1, y: 2, w: 6, h: 4, fill: '#e0b88a' },
-    { x: 2, y: 3, w: 1, h: 1, fill: DARK },
-    { x: 5, y: 3, w: 1, h: 1, fill: DARK },
-    { x: 3, y: 5, w: 2, h: 1, fill: '#5a3418' },
-  ],
-  penguin: [
-    { x: 0, y: 0, w: 8, h: 2, fill: '#181818' },
-    { x: 0, y: 2, w: 2, h: 3, fill: '#181818' },
-    { x: 6, y: 2, w: 2, h: 3, fill: '#181818' },
-    { x: 2, y: 2, w: 4, h: 3, fill: '#f4f4f4' },
-    { x: 2, y: 2, w: 1, h: 1, fill: DARK },
-    { x: 5, y: 2, w: 1, h: 1, fill: DARK },
-    { x: 3, y: 4, w: 2, h: 1, fill: '#ff8a2a' },
-    { x: 1, y: 5, w: 6, h: 1, fill: '#181818' },
-  ],
-  bird: [
-    { x: 2, y: 0, w: 4, h: 1, fill: '#7fd4e8' },
-    { x: 0, y: 1, w: 8, h: 1, fill: '#4fb8d8' },
-    { x: 1, y: 2, w: 6, h: 3, fill: '#7fd4e8' },
-    { x: 2, y: 2, w: 1, h: 1, fill: DARK },
-    { x: 6, y: 3, w: 2, h: 1, fill: '#ff8a2a' },
-    { x: 1, y: 5, w: 6, h: 1, fill: '#4fb8d8' },
-  ],
-  panda: [
-    { x: 0, y: 0, w: 2, h: 1, fill: '#181818' },
-    { x: 6, y: 0, w: 2, h: 1, fill: '#181818' },
-    { x: 2, y: 0, w: 4, h: 1, fill: '#f4f4f4' },
-    { x: 0, y: 1, w: 8, h: 1, fill: '#f4f4f4' },
-    { x: 1, y: 2, w: 6, h: 4, fill: '#f4f4f4' },
-    { x: 1, y: 2, w: 2, h: 2, fill: '#181818' },
-    { x: 5, y: 2, w: 2, h: 2, fill: '#181818' },
-    { x: 3, y: 5, w: 2, h: 1, fill: '#181818' },
-  ],
-  wolf: [
-    { x: 1, y: 0, w: 1, h: 1, fill: '#4a5568' },
-    { x: 6, y: 0, w: 1, h: 1, fill: '#4a5568' },
-    { x: 1, y: 1, w: 6, h: 1, fill: '#6b7a90' },
-    { x: 1, y: 2, w: 6, h: 3, fill: '#8d9cb0' },
-    { x: 2, y: 2, w: 1, h: 1, fill: DARK },
-    { x: 5, y: 2, w: 1, h: 1, fill: DARK },
-    { x: 2, y: 4, w: 4, h: 2, fill: '#e6ecf5' },
-    { x: 3, y: 5, w: 2, h: 1, fill: DARK },
-  ],
+  bear: {
+    rows: [
+      'BB......BB',
+      'BBFFFFFFBB',
+      '.FFFFFFFF.',
+      '.FKFFFFKF.',
+      '.FFMMMMFF.',
+      '.FMMBBMMF.',
+      '.FFMMMMFF.',
+      '..FFFFFF..',
+    ],
+    key: { B: '#5a3418', F: '#8a5a34', M: '#e0b88a', K: DARK },
+  },
+  penguin: {
+    rows: [
+      '..DDDDDD..',
+      '.DDDDDDDD.',
+      'DDWWWWWWDD',
+      'DWKWWWWKWD',
+      'DWWWOOWWWD',
+      'DWWWWWWWWD',
+      '.DWWWWWWD.',
+      '..DDDDDD..',
+    ],
+    key: { D: '#181818', W: '#f4f4f4', O: '#ff8a2a', K: DARK },
+  },
+  bird: {
+    rows: [
+      '...BB.....',
+      '..LLLLL...',
+      '.LLLLLLL..',
+      'LLKLLLLLL.',
+      'LLLLLLLOOO',
+      'LLLLLLLOO.',
+      '.BLLLLLL..',
+      '..BBBBB...',
+    ],
+    key: { L: '#7fd4e8', B: '#4fb8d8', O: '#ff8a2a', K: DARK },
+  },
+  panda: {
+    rows: [
+      'DD......DD',
+      'DDWWWWWWDD',
+      '.WWWWWWWW.',
+      '.WDDWWDDW.',
+      '.WDKWWKDW.',
+      '.WWWDDWWW.',
+      '.WWWWWWWW.',
+      '..WWWWWW..',
+    ],
+    key: { D: '#181818', W: '#f4f4f4', K: DARK },
+  },
+  wolf: {
+    rows: [
+      '.G......G.',
+      '.GG....GG.',
+      '.PPPPPPPP.',
+      '.QKQQQQKQ.',
+      '.QQQQQQQQ.',
+      '.QQMMMMQQ.',
+      '..QMKKMQ..',
+      '...MMMM...',
+    ],
+    key: { G: '#4a5568', P: '#6b7a90', Q: '#8d9cb0', M: '#e6ecf5', K: DARK },
+  },
+}
+
+// Humans take the player's own hair and skin colours.
+const HUMAN_ROWS = [
+  '.HHHHHHHH.',
+  'HHHHHHHHHH',
+  'HHSSSSSSHH',
+  'HSSSSSSSSH',
+  '.SKSSSSKS.',
+  '.SSSSSSSS.',
+  '.SSSMMSSS.',
+  '..SSSSSS..',
+]
+
+function speciesString(species, player) {
+  if (species === 'human' || !FIXED_ART[species]) {
+    return artFromRows(HUMAN_ROWS, { H: player?.hair ?? '#3a2a1d', S: player?.skin ?? '#e0a878', M: '#a05a3c', K: DARK })
+  }
+  const { rows, key } = FIXED_ART[species]
+  return artFromRows(rows, key)
 }
 
 export function speciesArt(species, player) {
-  if (species === 'human' || !FIXED_ART[species]) {
-    return [
-      { x: 0, y: 0, w: 8, h: 2, fill: player.hair },
-      { x: 1, y: 2, w: 6, h: 4, fill: player.skin },
-      { x: 2, y: 3, w: 1, h: 1, fill: DARK },
-      { x: 5, y: 3, w: 1, h: 1, fill: DARK },
-      { x: 3, y: 5, w: 2, h: 1, fill: '#a05a3c' },
-    ]
-  }
-  return FIXED_ART[species]
+  return cellsToRects(decodeCells(speciesString(species, player)))
 }
 
 // Seed a drawable avatar from one of the fixed characters, so the editor can
 // offer them as starting points and the migration can backfill existing rows.
 export function avatarFromSpecies(species, player) {
-  return encodeCells(rectsToCells(speciesArt(species, player)))
+  return speciesString(species, player)
 }

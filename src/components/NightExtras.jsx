@@ -42,7 +42,7 @@ export default function NightExtras({ night, players, me, readOnly = false, onTo
   if (readOnly) {
     return (
       <div className="statusicons">
-        <PixelIcon name="check" off={!booked} title={booked ? 'court booked' : 'court not booked yet'} />
+        <PixelIcon name="court" off={!booked} title={booked ? 'court booked' : 'court not booked yet'} />
         <PixelIcon name="ball" off={balls.length === 0} title={balls.length ? `balls: ${balls.join(', ')}` : 'nobody brings balls yet'} />
         <PixelIcon name="can" off={drinks.length === 0} title={drinks.length ? `drinks: ${drinks.join(', ')}` : 'nobody brings drinks yet'} />
       </div>
@@ -58,7 +58,7 @@ export default function NightExtras({ night, players, me, readOnly = false, onTo
         onClick={() => onToggleCourtBooked(night.id, !booked)}
       >
         <span className="track"><span className="knob"></span></span>
-        <PixelIcon name="check" off={!booked} />
+        <PixelIcon name="court" off={!booked} />
         <span className="txt">
           {booked ? 'COURT BOOKED' : 'COURT NOT BOOKED'}
           <small>{booked ? 'all set — see you there' : 'tap once someone has booked it'}</small>

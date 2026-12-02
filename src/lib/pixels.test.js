@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { SPECIES, avatarFromSpecies, speciesArt } from './avatars.js'
 import {
+  isLegacyAvatar,
+  upgradeLegacyAvatar,
   CELL_COUNT,
   CODE_ALPHABET,
   PALETTE,
@@ -165,5 +167,41 @@ describe('nearestCode', () => {
   it('handles shorthand hex and garbage without throwing', () => {
     expect(nearestCode('#fff')).toBe(hexToCode('#ffffff'))
     expect(nearestCode('not-a-colour')).toBe(CODE_ALPHABET[0])
+  })
+})
+
+describe('10x10 grid', () => {
+  it('stores 80 cells: a 10x8 drawing above the 2-row accent band', () => {
+    expect(CELL_COUNT).toBe(80)
+  })
+})
+
+describe('upgradeLegacyAvatar', () => {
+  // The old 8x6 format, one row per line.
+  const legacy = [
+    '11111111',
+    '11111111',
+    '11055011',
+    '11555511',
+    '115ss511',
+    '.111111.',
+  ].join('')
+
+  it('recognises the old 48-char format and not the new one', () => {
+    expect(isLegacyAvatar(legacy)).toBe(true)
+    expect(isLegacyAvatar('.'.repeat(CELL_COUNT))).toBe(false)
+  })
+
+  it('keeps every pixel, padded one column each side and two rows on top', () => {
+    const up = upgradeLegacyAvatar(legacy)
+    expect(isValidAvatar(up)).toBe(true)
+    const rows = up.match(/.{10}/g)
+    expect(rows.slice(0, 2)).toEqual(['..........', '..........'])
+    legacy.match(/.{8}/g).forEach((row, y) => expect(rows[y + 2]).toBe(`.${row}.`))
+  })
+
+  it('leaves a current-format avatar alone', () => {
+    const current = '0'.repeat(CELL_COUNT)
+    expect(upgradeLegacyAvatar(current)).toBe(current)
   })
 })

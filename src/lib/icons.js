@@ -1,36 +1,43 @@
 import { CODE_ALPHABET, PALETTE, TRANSPARENT } from './pixels.js'
 
-// Logistics icons, stored exactly like a player's drawn avatar: an 8×6 grid of
-// PALETTE codes as one 48-char string ('.' is transparent), so they render
+// Logistics icons, stored exactly like a player's drawn avatar: a 10x8 grid
+// of PALETTE codes as one 80-char string ('.' is transparent), so they render
 // through avatarToRects() at avatar size. Rows are joined below only to keep
 // the art readable here.
 //
-//   C #7fd44f green   u #ffd23a yellow   6 #ffffff white   t #ffb03a orange
-//   v #ff4d8d pink    5 #f4f4f4 shine    4 #c8c8c8 silver  3 #8a8a8a steel
+//   x #4fb8d8 court blue  6 #ffffff white  3 #8a8a8a net    u #ffd23a yellow
+//   t #ffb03a orange      v #ff4d8d pink   5 #f4f4f4 shine  4 #c8c8c8 silver
 export const ICONS = {
-  check: [
-    '.......C',
-    '......CC',
-    'C....CC.',
-    'CC..CC..',
-    '.CCCC...',
-    '..CC....',
+  // A padel court from above: white walls and service lines, net in the middle.
+  court: [
+    '..........',
+    '6666666666',
+    '6x6x33x6x6',
+    '6x6x33x6x6',
+    '6x663366x6',
+    '6x6x33x6x6',
+    '6x6x33x6x6',
+    '6666666666',
   ].join(''),
   ball: [
-    '..uuuu..',
-    '.6uuuu6.',
-    '.u6uu6u.',
-    '.u6uu6t.',
-    '.6uuut6.',
-    '..tttt..',
+    '..........',
+    '...uuuu...',
+    '..6uuuu6..',
+    '..u6uu6u..',
+    '..u6uu6t..',
+    '..6uuut6..',
+    '...tttt...',
+    '..........',
   ].join(''),
   can: [
-    '..4444..',
-    '..5ttt..',
-    '..5vvv..',
-    '..5ttt..',
-    '..5ttt..',
-    '..3333..',
+    '..........',
+    '...4444...',
+    '...5ttt...',
+    '...5vvv...',
+    '...5ttt...',
+    '...5ttt...',
+    '...3333...',
+    '..........',
   ].join(''),
 }
 

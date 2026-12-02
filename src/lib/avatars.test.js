@@ -25,11 +25,20 @@ describe('isValidAccent', () => {
 })
 
 describe('speciesArt', () => {
-  it('draws the human species from the player\'s own hair/skin, unchanged from before', () => {
+  it('draws the human species from the player\'s own hair/skin', () => {
     const player = { hair: '#3a2a1d', skin: '#e0a878' }
-    const rects = speciesArt('human', player)
-    expect(rects).toContainEqual({ x: 0, y: 0, w: 8, h: 2, fill: '#3a2a1d' })
-    expect(rects).toContainEqual({ x: 1, y: 2, w: 6, h: 4, fill: '#e0a878' })
+    const fills = new Set(speciesArt('human', player).map((r) => r.fill))
+    expect(fills.has('#3a2a1d')).toBe(true)
+    expect(fills.has('#e0a878')).toBe(true)
+  })
+
+  it('draws every species on the full 10x8 grid', () => {
+    for (const s of SPECIES) {
+      for (const r of speciesArt(s.key, { hair: '#3a2a1d', skin: '#e0a878' })) {
+        expect(r.x + r.w, s.key).toBeLessThanOrEqual(10)
+        expect(r.y + r.h, s.key).toBeLessThanOrEqual(8)
+      }
+    }
   })
 
   it('draws non-human species from fixed art, ignoring the player\'s hair/skin', () => {

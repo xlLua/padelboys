@@ -1,6 +1,8 @@
-// Player-drawn avatars: an 8x6 grid of palette indices stored as one 48-char
-// string on players.avatar. Rows 6-7 stay reserved for the accent band that
-// Avatar.jsx paints on top, which is why the grid is 6 rows and not 8.
+// Player-drawn avatars: a 10x8 grid of palette indices stored as one 80-char
+// string on players.avatar. The tile is 10x10: rows 8-9 stay reserved for the
+// accent band that Avatar.jsx paints underneath, which is why the grid is 8
+// rows and not 10. (Before the 10x10 tile, avatars were 8x6 / 48 chars; see
+// upgradeLegacyAvatar.)
 //
 // A cell is one character: '.' is transparent, anything else is an index into
 // PALETTE via CODE_ALPHABET.
@@ -10,8 +12,9 @@
 // out there. Add to the end, never edit in place — pixels.test.js locks the
 // current order so this fails loudly rather than quietly.
 
-export const GRID_W = 8
-export const GRID_H = 6
+export const GRID_W = 10
+export const GRID_H = 8
+export const TILE = 10
 export const CELL_COUNT = GRID_W * GRID_H
 export const TRANSPARENT = '.'
 
@@ -50,6 +53,28 @@ const AVATAR_RE = new RegExp(AVATAR_PATTERN)
 
 export function isValidAvatar(str) {
   return typeof str === 'string' && AVATAR_RE.test(str)
+}
+
+// The old 8x6 format. The 10x10 migration converted every stored avatar, but
+// a stale cached app could still send one, so it's still understood.
+const LEGACY_W = 8
+const LEGACY_H = 6
+const LEGACY_RE = new RegExp(`^[.${CODE_ALPHABET}]{${LEGACY_W * LEGACY_H}}$`)
+
+export function isLegacyAvatar(str) {
+  return typeof str === 'string' && LEGACY_RE.test(str)
+}
+
+// Same pixels, same size, in the new grid: a column of padding on each side
+// and two empty rows on top, so the art still sits right on the accent band.
+// Mirrors the SQL in the 10x10 avatars migration.
+export function upgradeLegacyAvatar(str) {
+  if (!isLegacyAvatar(str)) return str
+  let out = TRANSPARENT.repeat(GRID_W * (GRID_H - LEGACY_H))
+  for (let y = 0; y < LEGACY_H; y++) {
+    out += TRANSPARENT + str.slice(y * LEGACY_W, (y + 1) * LEGACY_W) + TRANSPARENT
+  }
+  return out
 }
 
 export function hexToCode(hex) {
@@ -155,5 +180,18 @@ export function cellsToRects(cells) {
 }
 
 export function avatarToRects(str) {
-  return cellsToRects(decodeCells(str))
+  return cellsToRects(decodeCells(upgradeLegacyAvatar(str)))
+}
+
+// Builds avatar-format art from rows written as characters, with a local key
+// mapping each character to a colour ('.' stays transparent). Used for the
+// premade characters and the logistics icons so their art stays readable.
+export function artFromRows(rows, key) {
+  const cells = emptyCells()
+  rows.forEach((row, y) => {
+    ;[...row].forEach((ch, x) => {
+      if (ch !== TRANSPARENT && y < GRID_H && x < GRID_W) cells[y][x] = key[ch]
+    })
+  })
+  return encodeCells(cells)
 }
