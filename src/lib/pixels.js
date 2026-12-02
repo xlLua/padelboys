@@ -1,46 +1,61 @@
-// Player-drawn avatars: a 10x10 grid of palette indices stored as one 100-char
-// string on players.avatar. The whole square is the drawing. (Older formats —
-// 8x6 / 48 chars and 10x8 / 80 chars, both with a 2-row accent band painted
-// underneath — are still read; see upgradeLegacyAvatar.)
+// Player-drawn avatars: a 16x16 grid of palette codes stored as one 256-char
+// string on players.avatar (and saved_avatars.avatar), row by row, left to
+// right. The whole square is the drawing.
 //
-// A cell is one character: '.' is transparent, anything else is an index into
-// PALETTE via CODE_ALPHABET.
+// A cell is one character: '.' is transparent, anything else is a code from
+// CODE_ALPHABET naming a PALETTE entry by position.
 //
-// PALETTE IS APPEND-ONLY. Indices are baked into every stored string, so
-// reordering or removing an entry silently repaints avatars that are already
-// out there. Add to the end, never edit in place — pixels.test.js locks the
-// current order so this fails loudly rather than quietly.
+// THE PALETTE IS A DATA FORMAT. Every stored string names colours by position,
+// so reordering or removing an entry silently repaints avatars that are already
+// out there. All 62 codes are in use, so the palette is full: changing it means
+// remapping stored strings in a migration, as the 16x16 migration did
+// (20261202060000_avatars_16x16_palette.sql). pixels.test.js locks the order.
 
-export const GRID_W = 10
-export const GRID_H = 10
+export const GRID_W = 16
+export const GRID_H = 16
 export const CELL_COUNT = GRID_W * GRID_H
 export const TRANSPARENT = '.'
 
 export const CODE_ALPHABET =
   '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 
+// Position i is drawn with code CODE_ALPHABET[i].
 export const PALETTE = [
-  // 0-6 neutrals / outlines
+  // 0-6 ink and neutrals
   '#140a20', '#181818', '#4a4a4a', '#8a8a8a', '#c8c8c8', '#f4f4f4', '#ffffff',
-  // 7-12 skin
-  '#ffe0bd', '#f0c8a0', '#e0a878', '#c88a5a', '#8d5524', '#5a3418',
-  // 13-23 hair / fur
-  '#3a2a1d', '#6a4a2a', '#8a3a1d', '#8a5a34', '#8a5a2a', '#a06a34',
-  '#6b4520', '#e0b88a', '#a05a3c', '#e8c84a', '#5a3a8a',
-  // 24-27 cool greys
+  // 7-a cool greys
   '#4a5568', '#6b7a90', '#8d9cb0', '#e6ecf5',
-  // 28-39 brights
-  '#ff8a2a', '#ffb03a', '#ffd23a', '#ff4d8d', '#7fd4e8', '#4fb8d8',
-  '#0f7f74', '#b18ad1', '#8a5ad8', '#ffe9cf', '#7fd44f', '#ff4d4d',
+  // b-m browns and skin
+  '#3a2a1d', '#5a3418', '#6a4a2a', '#8a3a1d', '#8a5a34', '#a05a3c', '#a06a34',
+  '#c88a5a', '#e0a878', '#e0b88a', '#f0c8a0', '#ffe9cf',
+  // n-u reds and oranges
+  '#7a0a2e', '#d6142f', '#ff4d4d', '#ff9a8f', '#b8400a', '#ff5c1f', '#ff8a2a', '#ffb03a',
+  // v-y yellows
+  '#9c7a10', '#e8c84a', '#ffd23a', '#fff27a',
+  // z-D greens
+  '#075c3a', '#11a64b', '#3ee04a', '#7fd44f', '#c6f22a',
+  // E-J teals and cyans
+  '#0b4a52', '#0f7f74', '#34f0c0', '#4fb8d8', '#00e5ff', '#7fd4e8',
+  // K-O blues
+  '#0c1259', '#1c2db3', '#2d5bff', '#1e9bff', '#9cc8ff',
+  // P-U purples
+  '#45108f', '#5a3a8a', '#9333ff', '#8a5ad8', '#b18ad1', '#d53dff',
+  // V-Z pinks
+  '#b3127c', '#ff3dd0', '#ff4d8d', '#ff2a6d', '#ff8ccf',
 ]
 
 // Only for laying the swatches out in the editor; changing these is safe.
 export const PALETTE_GROUPS = [
   { label: 'INK', from: 0, to: 6 },
-  { label: 'SKIN', from: 7, to: 12 },
-  { label: 'HAIR', from: 13, to: 23 },
-  { label: 'GREY', from: 24, to: 27 },
-  { label: 'BRIGHT', from: 28, to: 39 },
+  { label: 'GREY', from: 7, to: 10 },
+  { label: 'SKIN', from: 11, to: 22 },
+  { label: 'RED', from: 23, to: 30 },
+  { label: 'YELLOW', from: 31, to: 34 },
+  { label: 'GREEN', from: 35, to: 39 },
+  { label: 'TEAL', from: 40, to: 45 },
+  { label: 'BLUE', from: 46, to: 50 },
+  { label: 'PURPLE', from: 51, to: 56 },
+  { label: 'PINK', from: 57, to: 61 },
 ]
 
 const CODE_BY_HEX = new Map(PALETTE.map((hex, i) => [hex, CODE_ALPHABET[i]]))
@@ -53,40 +68,6 @@ export function isValidAvatar(str) {
   return typeof str === 'string' && AVATAR_RE.test(str)
 }
 
-// Older formats, each drawn above a 2-row accent band in the player's accent
-// colour. Migrations converted every stored avatar, but a stale cached app
-// could still send one, so they're still understood.
-const V1 = { w: 8, h: 6 } // 48 chars, 8x8 tile
-const V2 = { w: 10, h: 8 } // 80 chars, 10x10 tile with the band
-const legacyRe = ({ w, h }) => new RegExp(`^[.${CODE_ALPHABET}]{${w * h}}$`)
-const V1_RE = legacyRe(V1)
-const V2_RE = legacyRe(V2)
-
-export function isLegacyAvatar(str) {
-  return typeof str === 'string' && (V1_RE.test(str) || V2_RE.test(str))
-}
-
-// Same pixels at the same size in the 10x10 grid. 8x6 art gets a column of
-// padding each side and two empty rows on top (so it sits on the band, as it
-// did); then the band it used to be shown with becomes two drawn rows in the
-// accent colour. Mirrors the SQL in the avatar migrations.
-export function upgradeLegacyAvatar(str, accent) {
-  if (typeof str !== 'string') return str
-  let out = str
-  if (V1_RE.test(out)) {
-    let padded = TRANSPARENT.repeat(V2.w * (V2.h - V1.h))
-    for (let y = 0; y < V1.h; y++) {
-      padded += TRANSPARENT + out.slice(y * V1.w, (y + 1) * V1.w) + TRANSPARENT
-    }
-    out = padded
-  }
-  if (V2_RE.test(out)) {
-    const band = accent ? nearestCode(accent) : TRANSPARENT
-    out += band.repeat(GRID_W * (GRID_H - V2.h))
-  }
-  return out
-}
-
 export function hexToCode(hex) {
   return CODE_BY_HEX.get(hex) ?? null
 }
@@ -96,7 +77,7 @@ export function codeToHex(code) {
 }
 
 // Falls back to the closest palette entry so art using an off-palette colour
-// (an old per-player hair value, say) still converts instead of throwing.
+// (a player's stored hair value, say) still converts instead of throwing.
 export function nearestCode(hex) {
   const exact = CODE_BY_HEX.get(hex)
   if (exact) return exact
@@ -125,14 +106,17 @@ function parseHex(hex) {
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
 }
 
-export function emptyCells() {
-  return Array.from({ length: GRID_H }, () => Array(GRID_W).fill(null))
+// The grid helpers take an optional size so the 10x10 logistics icons
+// (src/lib/icons.js) share the same encoding; everything else is an avatar.
+
+export function emptyCells(w = GRID_W, h = GRID_H) {
+  return Array.from({ length: h }, () => Array(w).fill(null))
 }
 
-export function encodeCells(cells) {
+export function encodeCells(cells, w = GRID_W, h = GRID_H) {
   let out = ''
-  for (let y = 0; y < GRID_H; y++) {
-    for (let x = 0; x < GRID_W; x++) {
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
       const hex = cells[y]?.[x]
       out += hex ? nearestCode(hex) : TRANSPARENT
     }
@@ -140,68 +124,59 @@ export function encodeCells(cells) {
   return out
 }
 
-export function decodeCells(str) {
-  const cells = emptyCells()
-  if (!isValidAvatar(str)) return cells
-  for (let i = 0; i < CELL_COUNT; i++) {
+export function decodeCells(str, w = GRID_W, h = GRID_H) {
+  const cells = emptyCells(w, h)
+  if (typeof str !== 'string' || str.length !== w * h) return cells
+  for (let i = 0; i < w * h; i++) {
     const code = str[i]
     if (code === TRANSPARENT) continue
-    cells[Math.floor(i / GRID_W)][i % GRID_W] = codeToHex(code)
+    const hex = codeToHex(code)
+    if (!hex) return emptyCells(w, h)
+    cells[Math.floor(i / w)][i % w] = hex
   }
   return cells
 }
 
-// speciesArt() returns overlapping rects painted in order; flatten to cells.
-export function rectsToCells(rects) {
-  const cells = emptyCells()
-  for (const r of rects) {
-    for (let y = r.y; y < r.y + r.h; y++) {
-      for (let x = r.x; x < r.x + r.w; x++) {
-        if (y >= 0 && y < GRID_H && x >= 0 && x < GRID_W) cells[y][x] = r.fill
-      }
-    }
-  }
-  return cells
-}
-
-// Greedy maximal rectangles, so rendering one avatar is a handful of <rect>s
-// instead of 48. Output is non-overlapping and pixel-identical to the input.
+// Greedy maximal rectangles, so drawing one avatar is a few dozen <rect>s
+// instead of 256. Output is non-overlapping and pixel-identical to the input.
 export function cellsToRects(cells) {
-  const used = Array.from({ length: GRID_H }, () => Array(GRID_W).fill(false))
+  const h = cells.length
+  const w = cells[0]?.length ?? 0
+  const used = Array.from({ length: h }, () => Array(w).fill(false))
   const out = []
-  for (let y = 0; y < GRID_H; y++) {
-    for (let x = 0; x < GRID_W; x++) {
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
       const fill = cells[y][x]
       if (!fill || used[y][x]) continue
-      let w = 1
-      while (x + w < GRID_W && cells[y][x + w] === fill && !used[y][x + w]) w++
-      let h = 1
-      grow: while (y + h < GRID_H) {
-        for (let i = 0; i < w; i++) {
-          if (cells[y + h][x + i] !== fill || used[y + h][x + i]) break grow
+      let rw = 1
+      while (x + rw < w && cells[y][x + rw] === fill && !used[y][x + rw]) rw++
+      let rh = 1
+      grow: while (y + rh < h) {
+        for (let i = 0; i < rw; i++) {
+          if (cells[y + rh][x + i] !== fill || used[y + rh][x + i]) break grow
         }
-        h++
+        rh++
       }
-      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) used[y + j][x + i] = true
-      out.push({ x, y, w, h, fill })
+      for (let j = 0; j < rh; j++) for (let i = 0; i < rw; i++) used[y + j][x + i] = true
+      out.push({ x, y, w: rw, h: rh, fill })
     }
   }
   return out
 }
 
-export function avatarToRects(str, accent) {
-  return cellsToRects(decodeCells(upgradeLegacyAvatar(str, accent)))
+export function avatarToRects(str, w = GRID_W, h = GRID_H) {
+  return cellsToRects(decodeCells(str, w, h))
 }
 
-// Builds avatar-format art from rows written as characters, with a local key
-// mapping each character to a colour ('.' stays transparent). Used for the
-// premade characters and the logistics icons so their art stays readable.
-export function artFromRows(rows, key) {
-  const cells = emptyCells()
+// Builds art in the stored format from rows written as characters, with a
+// local key mapping each character to a colour ('.' stays transparent). Used
+// for the premade characters so their drawings stay readable in the source.
+export function artFromRows(rows, key, w = GRID_W, h = GRID_H) {
+  const cells = emptyCells(w, h)
   rows.forEach((row, y) => {
     ;[...row].forEach((ch, x) => {
-      if (ch !== TRANSPARENT && y < GRID_H && x < GRID_W) cells[y][x] = key[ch]
+      if (ch !== TRANSPARENT && y < h && x < w) cells[y][x] = key[ch]
     })
   })
-  return encodeCells(cells)
+  return encodeCells(cells, w, h)
 }

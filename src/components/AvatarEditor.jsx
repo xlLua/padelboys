@@ -4,7 +4,6 @@ import { SPECIES, avatarFromSpecies } from '../lib/avatars.js'
 import {
   GRID_H,
   GRID_W,
-  upgradeLegacyAvatar,
   PALETTE,
   PALETTE_GROUPS,
   TRANSPARENT,
@@ -13,6 +12,7 @@ import {
   hexToCode,
   isValidAvatar,
 } from '../lib/pixels.js'
+import { SAVED_AVATAR_LIMIT, deleteSavedAvatar, listSavedAvatars, saveAvatar } from '../lib/savedAvatars.js'
 
 const SAVE_DEBOUNCE_MS = 600
 
@@ -37,6 +37,48 @@ export default function AvatarEditor({ me, onAvatarChange }) {
   }, [me?.id])
 
   useEffect(() => () => clearTimeout(saveTimer.current), [])
+
+  // The player's private list of saved avatars.
+  const [saved, setSaved] = useState([])
+  const [savedNote, setSavedNote] = useState('')
+  const [savingToList, setSavingToList] = useState(false)
+
+  useEffect(() => {
+    if (!me?.id) return undefined
+    let cancelled = false
+    setSaved([])
+    listSavedAvatars(me.id).then((rows) => {
+      if (cancelled) return
+      if (rows) setSaved(rows)
+      else setSavedNote('COULD NOT LOAD YOUR AVATARS')
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [me?.id])
+
+  async function handleSaveToList() {
+    setSavingToList(true)
+    setSavedNote('')
+    const result = await saveAvatar(me.id, encodeCells(cellsRef.current))
+    setSavingToList(false)
+    if (result === 'duplicate') setSavedNote('ALREADY SAVED')
+    else if (result === 'full') setSavedNote(`LIST FULL — DELETE ONE FIRST (MAX ${SAVED_AVATAR_LIMIT})`)
+    else if (!result) setSavedNote('COULD NOT SAVE — TRY AGAIN')
+    else {
+      setSaved((prev) => [result, ...prev])
+      setSavedNote('★ ADDED TO MY AVATARS')
+    }
+  }
+
+  async function handleDeleteSaved(id) {
+    const before = saved
+    setSaved((prev) => prev.filter((s) => s.id !== id))
+    if (!(await deleteSavedAvatar(id))) {
+      setSaved(before)
+      setSavedNote('COULD NOT DELETE — TRY AGAIN')
+    }
+  }
 
   function commit(next) {
     cellsRef.current = next
@@ -85,7 +127,10 @@ export default function AvatarEditor({ me, onAvatarChange }) {
     }
   }, [])
 
-  const preview = { ...me, avatar: encodeCells(cells) }
+  const current = encodeCells(cells)
+  const preview = { ...me, avatar: current }
+  const currentIsSaved = saved.some((s) => s.avatar === current)
+  const blank = current === TRANSPARENT.repeat(GRID_W * GRID_H)
 
   return (
     <div className="ped">
@@ -139,6 +184,33 @@ export default function AvatarEditor({ me, onAvatarChange }) {
         ))}
       </div>
 
+      <div className="hint" style={{ marginTop: 14 }}>MY AVATARS:</div>
+      <button
+        type="button"
+        className="pedclear"
+        onClick={handleSaveToList}
+        disabled={savingToList || currentIsSaved || blank || saved.length >= SAVED_AVATAR_LIMIT}
+      >
+        {currentIsSaved ? '✓ SAVED' : '+ SAVE THIS ONE'}
+      </button>
+      {savedNote && <div className="note">{savedNote}</div>}
+      {saved.length === 0 ? (
+        <div className="note">nothing saved yet — only you can see this list</div>
+      ) : (
+        <div className="pedsaved">
+          {saved.map((s) => (
+            <div key={s.id} className={`savedav ${s.avatar === current ? 'on' : ''}`}>
+              <button type="button" className="use" onClick={() => commit(decodeCells(s.avatar))} aria-label="Use this avatar">
+                <Avatar player={{ ...me, avatar: s.avatar }} className="sm" />
+              </button>
+              <button type="button" className="del" onClick={() => handleDeleteSaved(s.id)} aria-label="Delete this saved avatar">
+                ✕
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
+
       <div className="hint" style={{ marginTop: 14 }}>START FROM:</div>
       <div className="pedpresets">
         {SPECIES.map((s) => (
@@ -154,7 +226,6 @@ export default function AvatarEditor({ me, onAvatarChange }) {
 
 function startingCells(me) {
   if (!me) return decodeCells(TRANSPARENT.repeat(GRID_W * GRID_H))
-  const avatar = upgradeLegacyAvatar(me.avatar, me.accent)
-  if (isValidAvatar(avatar)) return decodeCells(avatar)
+  if (isValidAvatar(me.avatar)) return decodeCells(me.avatar)
   return decodeCells(avatarFromSpecies(me.species, me))
 }

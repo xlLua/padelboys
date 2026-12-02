@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ACCENT_PALETTE, SPECIES, isValidAccent, isValidSpecies, speciesArt } from './avatars.js'
+import { ACCENT_PALETTE, PRESET_ROWS, SPECIES, isValidAccent, isValidSpecies, speciesArt } from './avatars.js'
 
 describe('isValidSpecies', () => {
   it('accepts every listed species key', () => {
@@ -32,11 +32,15 @@ describe('speciesArt', () => {
     expect(fills.has('#e0a878')).toBe(true)
   })
 
-  it('draws every species within the 10x10 grid', () => {
+  it('draws every species within the 16x16 grid, rows exactly 16 wide', () => {
+    for (const rows of Object.values(PRESET_ROWS)) {
+      rows.forEach((row) => expect(row).toHaveLength(16))
+      expect(rows.length).toBeLessThanOrEqual(13)
+    }
     for (const s of SPECIES) {
       for (const r of speciesArt(s.key, { hair: '#3a2a1d', skin: '#e0a878' })) {
-        expect(r.x + r.w, s.key).toBeLessThanOrEqual(10)
-        expect(r.y + r.h, s.key).toBeLessThanOrEqual(10)
+        expect(r.x + r.w, s.key).toBeLessThanOrEqual(16)
+        expect(r.y + r.h, s.key).toBeLessThanOrEqual(16)
       }
     }
   })

@@ -1,12 +1,15 @@
-import { CODE_ALPHABET, PALETTE, TRANSPARENT } from './pixels.js'
+import { CODE_ALPHABET, PALETTE, TRANSPARENT, hexToCode } from './pixels.js'
 
-// Logistics icons, stored exactly like a player's drawn avatar: a 10x10 grid
-// of PALETTE codes as one 100-char string ('.' is transparent), so they render
-// through avatarToRects() at avatar size. Rows are joined below only to keep
+// The icons keep their own 10x10 grid (the size they were designed at) but use
+// the avatars' encoding and palette, so they draw through avatarToRects().
+export const ICON_SIZE = 10
+
+// Logistics icons in the avatar encoding: a 10x10 grid of PALETTE codes as
+// one 100-char string ('.' is transparent). Rows are joined below only to keep
 // the art readable here.
 //
-//   x #4fb8d8 court blue  6 #ffffff white  3 #8a8a8a net    u #ffd23a yellow
-//   t #ffb03a orange      v #ff4d8d pink   5 #f4f4f4 shine  4 #c8c8c8 silver
+//   H #4fb8d8 court blue  6 #ffffff white  3 #8a8a8a net    x #ffd23a yellow
+//   u #ffb03a orange      X #ff4d8d pink   5 #f4f4f4 shine  4 #c8c8c8 silver
 export const ICONS = {
   // A padel court from above: white outline, net down the middle. Kept to 8
   // columns so it's at most a pixel wider than the ball on each side.
@@ -14,10 +17,10 @@ export const ICONS = {
     '..........',
     '..........',
     '.66666666.',
-    '.6xx33xx6.',
-    '.6xx33xx6.',
-    '.6xx33xx6.',
-    '.6xx33xx6.',
+    '.6HH33HH6.',
+    '.6HH33HH6.',
+    '.6HH33HH6.',
+    '.6HH33HH6.',
     '.66666666.',
     '..........',
     '..........',
@@ -25,12 +28,12 @@ export const ICONS = {
   ball: [
     '..........',
     '..........',
+    '...xxxx...',
+    '..6xxxx6..',
+    '..x6xx6x..',
+    '..x6xx6u..',
+    '..6xxxu6..',
     '...uuuu...',
-    '..6uuuu6..',
-    '..u6uu6u..',
-    '..u6uu6t..',
-    '..6uuut6..',
-    '...tttt...',
     '..........',
     '..........',
   ].join(''),
@@ -38,18 +41,18 @@ export const ICONS = {
     '..........',
     '..........',
     '...4444...',
-    '...5ttt...',
-    '...5vvv...',
-    '...5ttt...',
-    '...5ttt...',
+    '...5uuu...',
+    '...5XXX...',
+    '...5uuu...',
+    '...5uuu...',
     '...3333...',
     '..........',
     '..........',
   ].join(''),
 }
 
-// The cool greys at the end of the neutrals (24-26), darkest first.
-const GREYS = [CODE_ALPHABET[24], CODE_ALPHABET[25], CODE_ALPHABET[26]]
+// The cool greys, darkest first.
+export const GREYS = ['#4a5568', '#6b7a90', '#8d9cb0'].map(hexToCode)
 
 function luminance(hex) {
   const n = Number.parseInt(hex.slice(1), 16)
